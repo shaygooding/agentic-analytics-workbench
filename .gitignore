@@ -1,0 +1,43 @@
+# ------------------------------------------------------------
+# .gitignore: tells Git which files to NEVER upload to GitHub
+# ------------------------------------------------------------
+
+# Data files stay on your computer only (client privacy + file size).
+# The folders themselves are kept via their .gitkeep files.
+projects/*/data/raw/*
+projects/*/data/processed/*
+!projects/*/data/raw/.gitkeep
+!projects/*/data/processed/.gitkeep
+
+# Secrets (API keys, passwords) never go to GitHub
+.env
+*.key
+
+# Python and Jupyter clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Operating system clutter
+.DS_Store
+Thumbs.db
+
+# Claude Code personal settings (keep shared settings, skip local ones)
+.claude/settings.local.json
+
+# Also ignore data folders anywhere else (top-level data/ or deeper nesting).
+# Uses "/*" so the folder itself stays visible and .gitkeep files can still be kept.
+**/data/raw/*
+**/data/processed/*
+!**/data/raw/.gitkeep
+!**/data/processed/.gitkeep
+
+# Ignore variants like .env.local / .env.production, but keep the safe template.
+.env.*
+!.env.example
+
+# Course materials (MADS): files kept locally, not licensed for redistribution
+.claude/skills/ml-evaluation/references/method-selection.md
+.claude/skills/ml-evaluation/references/failure-analysis.md
