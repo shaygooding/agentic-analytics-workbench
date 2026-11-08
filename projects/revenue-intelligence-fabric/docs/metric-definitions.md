@@ -89,22 +89,26 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
 
 ## 6. Churn
 
-> **Churn window: 90 days. PROVISIONAL**, to be confirmed in Step 3b by checking how long
-> repeat customers usually wait between orders (inter-purchase gap). If 90 days is too
-> short or too long, it changes here BEFORE any churn results are looked at.
+> **Churn window: 120 days. CONFIRMED** in Step 3b (`docs/churn-window-check.md`).
+> Rule set in advance: smallest of 90 / 120 / 180 days covering at least 80% of gaps
+> between consecutive orders. Result: 90 days covered 76.6% (too short); 120 days
+> covered 83.2%. Median gap between orders: 36 days.
 
-- **Churned customer:** no valid order within 90 days after their most recent order,
-  and at least 90 days of data exist after that order.
-- **Active (censored) customer:** last order is within 90 days of the data end
-  (2011-12-09). We can't tell yet whether they churned. In survival analysis (time-to-
-  event modeling) these customers are censored, meaning their clock is still running.
+- **Churned customer:** no valid order within 120 days after their most recent order,
+  and at least 120 days of data exist after that order.
+- **Active (censored) customer:** last order is within 120 days of the data end
+  (2011-12-09), meaning on or after 2011-08-11. We can't tell yet whether they
+  churned. In survival analysis (time-to-event modeling) these customers are
+  censored, meaning their clock is still running.
 - **Period churn rate (for the dashboard):** of customers active in a quarter, the share
-  with no valid order in the 90 days after that quarter ends. Only quarters ending on
-  or before 2011-09-10 can be measured.
-- **Churn drivers analysis:** uses traits known at the customer's first order or within
-  their first 90 days (basket size, number of distinct products, country, whether
-  they had a cancellation), so the model doesn't use information from the future
-  (leakage).
+  with no valid order in the 120 days after that quarter ends. A quarter can only be
+  measured if it ends on or before 2011-08-11, so the last measurable quarter is
+  **Q2 2011** (ending 2011-06-30).
+- **Churn drivers analysis:** uses only traits known within the customer's first 90
+  days (the feature window): basket size, number of distinct products, country, and
+  whether they had a cancellation. This keeps the model from using information from
+  the future (leakage). The 90-day feature window is separate from the 120-day churn
+  window.
 
 ---
 
@@ -123,3 +127,4 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
 | Date | Change | Reason |
 |---|---|---|
 | 2026-11-08 | Initial definitions | Written from raw data profile, before any analysis |
+| 2026-11-08 | Churn window 90 → 120 days; last measurable quarter set to Q2 2011 | Step 3b gap check: 90 days covered 76.6% of returns, below the 80% rule; 120 days covered 83.2%. Quarter cutoff corrected (Q3 2011 ends after the follow-up cutoff). No churn results had been looked at. |
