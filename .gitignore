@@ -41,3 +41,8 @@ Thumbs.db
 # Course materials (MADS): files kept locally, not licensed for redistribution
 .claude/skills/ml-evaluation/references/method-selection.md
 .claude/skills/ml-evaluation/references/failure-analysis.md
+
+# Raw data for revenue project (download from UCI, see README)
+projects/revenue-intelligence-fabric/data/raw/
+
+projects/revenue-intelligence-fabric/data/duckdb/
