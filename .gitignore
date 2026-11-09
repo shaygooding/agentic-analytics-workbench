@@ -44,3 +44,5 @@ Thumbs.db
 
 # Raw data for revenue project (download from UCI, see README)
 projects/revenue-intelligence-fabric/data/raw/
+
+projects/revenue-intelligence-fabric/data/duckdb/
