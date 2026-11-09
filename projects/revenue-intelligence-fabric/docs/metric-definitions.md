@@ -22,9 +22,40 @@ A row is a **valid sale line** only if ALL of these are true:
 | Price > 0 | Price 0 = free or unpriced; price < 0 = adjustments | 6,202 zero, 5 negative |
 | Stock code is a real product | Excludes postage, fees, manual entries, discounts, samples, vouchers, tests | about 6,000 (see list) |
 
-**Non-product codes excluded:** POST, DOT, M, m, C2, D, S, BANK CHARGES, ADJUST,
-AMAZONFEE, PADS, CRUK, B, TEST001, and all gift vouchers (`gift_0001_*`).
+**Non-product codes excluded:** POST, DOT, M, C2, D, S, BANK CHARGES, ADJUST,
+AMAZONFEE, PADS, CRUK, B, TEST001, and all gift vouchers (`GIFT_0001_*`).
+Codes are upper-cased before the check, so the lower-case `m` is handled as `M`.
 **Kept as products:** `DCGS…` codes (real items sold on the dotcom shop).
+`DCGS0067` and `DCGS0073` are not in `dim_product`, but only because they have
+no valid sale line and no product cancellation line (only zero-price,
+no-customer adjustment lines), not because they are non-products
+(analysis/05 §8c).
+
+**Gift vouchers by description.** A line whose description starts
+"Dotcomgiftshop Gift Voucher" is not a product, even when its code looks like a
+product. Example: code 22016 on invoice 562113 (analysis/05 §2). A missing
+description counts as "not a voucher" (`COALESCE(description, '')`).
+
+### 1a. What a product is (`dim_product`)
+
+A **product** is one distinct upper-cased stock code that appears on a valid
+sale line or on a cancellation line, with `is_product_code` = TRUE applied on
+both sides. `dim_product` has one row per product: 4,739 rows (analysis/05 §8a).
+
+- **Scope rule:** `is_product_code` = TRUE is applied to sale lines and to
+  cancellation lines. Non-product codes (postage, manual, discount, bank
+  charges, and so on) are out on both sides.
+- **Follow-up rule:** the future cancellations fact table uses the same
+  `is_product_code` = TRUE filter, so every row in it joins to `dim_product`.
+- **Description:** the most common description, counted on valid sale lines first.
+  Current rule (sql/03_dim_product.sql lines 52-55): within each code, descriptions
+  are ranked by (1) most uses on valid sale lines, then (2) most uses on scope
+  lines (valid sale lines plus product cancellation lines), then (3) alphabetical
+  order of the description text. The top-ranked one wins. NULL descriptions are
+  never counted (sql/03_dim_product.sql line 43). If a code has no non-NULL description, it gets the fallback
+  'Unknown description' (line 73).
+- **`has_valid_sales`:** false only for a product that has cancellation lines
+  but no valid sale line (14 products, `etl/05` run output).
 
 A **valid order** is an invoice with at least one valid sale line.
 
@@ -120,7 +151,16 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
   differs from typical shoppers.
 - 91% of known customers are in the UK; country comparisons outside the UK are small.
 - Only about 2 years of data, so long-term retention (2+ years) can't be measured.
-- 23% of product codes have more than one description; the most common one is used.
+- Some product codes have more than one description; the most common one is
+  used. Two shares, each with its own basis:
+  - **Headline: 12.7%** = 600 of 4,739 product codes on `dim_product` scope
+    lines (valid sale or cancellation lines, `is_product_code` = TRUE) have 2+
+    different descriptions (analysis/05 §9i).
+  - **23.0%** = 1,207 of 5,242 product codes across all raw lines, including
+    zero-price adjustment notes (both sheets, no duplicate removal, all line
+    types) (analysis/05 §9ii; matches `docs/data-profile-raw.md`).
+  - The two differ because the second counts free-text notes on stock
+    adjustments, which the dimension does not use.
 
 ---
 
@@ -136,3 +176,14 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
   were existing customers seen for the first time, which would inflate 1st -> 2nd order
   conversion and shorten time to second order. Same reasoning as the cohort exclusion
   (section 4). Changed before any funnel results were calculated.
+- **2026-11-09: Product scope set by Option B (`dim_product`).**
+  Fixing `is_product_code` so a missing description no longer makes it NULL moved
+  4,242 lines from NULL to TRUE (analysis/05 §1) and put 352 zero-price,
+  no-customer, no-description codes into `dim_product` (§2). Shay chose Option B:
+  `dim_product` holds only codes on valid sale lines or cancellation lines, with
+  `is_product_code` = TRUE on both sides. That left 4,739 rows after dropping the
+  352 and 18 described codes (§8a). Also changed: codes are upper-cased; the
+  description-based gift voucher rule was added to section 1; the follow-up rule
+  for the cancellations fact table is in section 1a; the description-variety
+  share in section 7 is now 12.7% (headline) and 23.0% (all raw lines). Revenue
+  is unchanged (§10a). Made before any retention, funnel, or churn results.

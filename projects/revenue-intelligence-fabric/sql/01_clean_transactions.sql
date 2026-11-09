@@ -31,7 +31,16 @@ deduped AS (
 typed AS (
     SELECT
         TRIM(Invoice)                          AS invoice,
-        TRIM(StockCode)                        AS stock_code,
+        -- Upper-case codes: code pairs differed only by case (e.g. 85123A /
+        -- 85123a) and were the same product, which is why upper-casing was added.
+        -- Reproduced on today's silver: 170 code pairs on raw codes (TRIM
+        -- only, case kept) over dim-scope lines (is_product_code AND (valid
+        -- sale OR cancellation)); 172 on sale or cancellation product lines;
+        -- 173 on all silver lines. The scope of the original analysis/04 run
+        -- is not recorded. See analysis/04_check_case_codes.py.
+        -- Raw code kept for traceability.
+        UPPER(TRIM(StockCode))                 AS stock_code,
+        TRIM(StockCode)                        AS stock_code_raw,
         TRIM(Description)                      AS description,
         -- Text -> DOUBLE -> INTEGER handles both "6" and "6.0"
         CAST(CAST(Quantity AS DOUBLE) AS INTEGER) AS quantity,
@@ -54,18 +63,16 @@ flagged AS (
             WHEN invoice LIKE 'A%' THEN 'bad_debt'
             ELSE 'sale'
         END AS invoice_type,
-        -- Non-product codes from the profile (case-sensitive: M and m both listed).
-        -- DCGS* codes are real products and are NOT in this list.
-        -- Non-product codes from the profile (case-sensitive: M and m both listed).
+        -- Non-product codes from the profile. Codes are upper-cased in
+        -- 'typed', so 'm' is now 'M' and gift codes are 'GIFT_0001_...'.
         -- DCGS* codes are real products and are NOT in this list.
         -- Gift vouchers are also excluded BY DESCRIPTION: one voucher line
-        -- (invoice 562113) was keyed under product code 22016, so a
-        -- code-only rule would count it as product revenue.
-        (stock_code NOT IN ('POST', 'DOT', 'M', 'm', 'C2', 'D', 'S',
+        -- (invoice 562113) was keyed under product code 22016.
+        (stock_code NOT IN ('POST', 'DOT', 'M', 'C2', 'D', 'S',
                             'BANK CHARGES', 'ADJUST', 'AMAZONFEE',
                             'PADS', 'CRUK', 'B', 'TEST001')
-         AND stock_code NOT LIKE 'gift_0001_%'
-         AND description NOT LIKE 'Dotcomgiftshop Gift Voucher%') AS is_product_code
+         AND stock_code NOT LIKE 'GIFT_0001_%'
+         AND COALESCE(description, '') NOT LIKE 'Dotcomgiftshop Gift Voucher%') AS is_product_code
     FROM typed
 )
 

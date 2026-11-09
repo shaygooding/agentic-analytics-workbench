@@ -63,7 +63,7 @@ C2             282                             CARRIAGE
 D              177                             Discount
 S              104                              SAMPLES
 BANK CHARGES   102                         Bank Charges
-ADJUST          67  Adjustment by john on 26/01/2010 16
+ADJUST          67  Adjustment by [staff name] on 26/01/2010 16
 AMAZONFEE       43                           AMAZON FEE
 DCGS0058        31                     MISO PRETTY  GUM
 gift_0001_20    29   Dotcomgiftshop Gift Voucher £20.00

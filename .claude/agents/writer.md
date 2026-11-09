@@ -37,3 +37,4 @@ Not yours: methods, chart design, Git. Record team-wide decisions as
 # Learned preferences
 
 <!-- Add short bullets after retros. -->
+- (2026-11-09, Weekend 1 retro, R3) Text quoted from any person is read-only. Corrections go in a dated note below it.

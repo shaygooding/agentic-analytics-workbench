@@ -4,3 +4,6 @@ Append-only. One line per finding. **Never paste the sensitive data itself.**
 
 | Date | Project | File | Category | Verdict | Fix status |
 |---|---|---|---|---|---|
+| 2026-11-09 | revenue-intelligence-fabric | projects/revenue-intelligence-fabric/analysis/05_check_unknown_products.py (also analysis/04 and etl/05 printers) | Personal data in console output (staff first name in free-text description) | 🟡 | Decision (Shay): no masking before this commit; logged as a follow-up in issue 001; console only, never commit console output; carry into the README limitations. |
+| 2026-11-09 | revenue-intelligence-fabric | projects/revenue-intelligence-fabric/docs/data-profile-raw.md | Staff first name in an already-committed doc | 🟡 | Decision (Shay): redact to [staff name] in a separate commit after step 8; no history rewrite. |
+| 2026-11-09 | revenue-intelligence-fabric | projects/revenue-intelligence-fabric/ (step 8 artifacts) | Secrets / customer IDs in docs / causal language / stray data files / fairness | 🟢 | None found; no action. |

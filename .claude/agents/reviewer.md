@@ -63,3 +63,5 @@ what's wrong, where, why it matters, and which agent should fix it. End with
 # Learned preferences
 
 <!-- Add short bullets after retros. -->
+- (2026-11-09, Weekend 1 retro, R1) Every pass ends with a table tracing each number and each factual claim to its source. A number with no source, or a claim stronger than its source, is a ❌.
+- (2026-11-09, Weekend 1 retro, R2) git drafts the commit-message body from the issue's Decision and Results sections. The reviewer checks the message before the staging stop.
