@@ -48,6 +48,8 @@ recorded in the agent files (reviewer.md, git.md, writer.md, scribe.md). The
 | 7 | Scribe reported file paths without `analysis-workbench/` (twice) | Scribe report text only. The edits were in the right files | Coordinator, by checking that the paths existed |
 | 8 | Issue 001 line 27 stayed "in progress" one round too long | Lead noticed it but was told to leave it; nobody owned the follow-up | Reviewer's final re-read. Fixed in the quick-fix round |
 
+**Error #4:** Correction 2026-11-09: the git agent runs on Sonnet, so its own reminder correctly said Sonnet. That part of this error was ours, not the agent's.
+
 **Smaller items of the same kinds:**
 - Option B's expected 4,757 was arithmetic (5,109 − 352), not a query. It
   missed the 18 codes.
