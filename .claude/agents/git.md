@@ -37,3 +37,4 @@ first.
 # Learned preferences
 
 <!-- Add short bullets after retros. -->
+- (2026-11-09, Weekend 1 retro, R2) git drafts the commit-message body from the issue's Decision and Results sections. The reviewer checks the message before the staging stop.

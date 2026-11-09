@@ -31,3 +31,7 @@ decisions yourself; you record the ones Shay approved.
 - Keep files short. If `decisions.md` gets long, move entries older than 90
   days to `team/decisions-archive.md` using the rule above.
 - Never record client personal data, secrets, or raw data in team files.
+
+# Learned preferences
+
+- (2026-11-09, Weekend 1 retro, R3) Text quoted from any person is read-only. Corrections go in a dated note below it.
