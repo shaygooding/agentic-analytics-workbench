@@ -24,6 +24,8 @@ charts must not contain customer personal data.
 **Why:** Client trust and privacy.
 **By:** Shay
 
+Note 2026-11-09 (revenue-intelligence-fabric): Shay: "the dataset is public; data stays out of git for size, binary files (.abf), and reproducibility (rebuild from the download + scripts). Note the free-text staff-name finding as the one privacy reason." The rule still applies to client data in other projects.
+
 ### 2026-11-02 · Start-high model tiers, measure, then adjust
 **Decision:** Opus for lead, statistician, modeler, reviewer; Sonnet for viz,
 writer, rai, git; Haiku for data-intake and scribe. Log usage per project and
@@ -47,4 +49,19 @@ Note 2026-11-09: the 'real products' wording in the original reason is stronger 
 ### 2026-11-09 · revenue-intelligence-fabric: description-variety share reported on two bases
 **Decision:** projects/revenue-intelligence-fabric/docs/metric-definitions.md §7 reports 12.7% (product codes with more than one description, counted on dim_product scope lines) as the headline, plus 23% counted on all raw lines including zero-price adjustment notes. Both must come from a repo script (projects/revenue-intelligence-fabric/analysis/05_check_unknown_products.py).
 **Why:** The two bases measure different things; the dim only counts descriptions from valid sale and product cancellation lines.
+**By:** Shay
+
+### 2026-11-09 · revenue-intelligence-fabric: how data reaches Power BI (issue 002: Option D, notebook load)
+**Decision:** "Issue 002 decision: Option D with a notebook load.
+- Right after Step 3 (gold tables built and count-checked), run one Fabric pass: upload the Parquet files, load them with a PySpark notebook that sets column types explicitly, and let Fabric build a default semantic model. Dated screenshots; scribe logs evidence.
+- The notebook lives in the repo as a reviewable .py file (agents write it, I run it in the browser). Any DAX written for the Fabric side copies the repo's DAX, so there's only one source of truth for measures.
+- Option A (.pbip in the repo) is the main model, built without time pressure, and it's what the README describes in full.
+- The Fabric side is a dated proof run, not maintained in step with A.
+- README claim, once it runs: "Gold tables loaded into a Fabric Lakehouse with a PySpark notebook and modeled in Fabric on <date>; trial capacity, may no longer be live."
+- Revisit C (keeping both in step) only if the D run takes under a day and time remains before 2026-12-14."
+**Rejected:** A alone without the Fabric proof run, B (Fabric as the main model), C (both maintained in step; revisit only under the condition above).
+**Why (per issue 002, not Shay's words):** the trial window ends ~2027-01-07; the job posting names Fabric; A is the rebuildable model.
+**Status:** decided; work starts after Step 3. Issue: `projects/revenue-intelligence-fabric/docs/issues/002-power-bi-data-path.md`.
+**Addendum:** Shay's five calls on open points (2026-11-09) are in issue 002, "Addendum 2026-11-09": README/resume wording, approved upload fallback, and the 2026-12-14 date governing only the C revisit.
+**Logged:** Shay approved in session, 2026-11-09; written directly (no inbox file).
 **By:** Shay

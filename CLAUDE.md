@@ -6,6 +6,8 @@ so results are trustworthy, repeatable, and easy to explain.
 Credibility takes a long time to build and one mistake to lose. When speed and
 correctness conflict, choose correctness.
 
+Shay (the repo owner) uses she/her. Use her name or she/her in all prompts, notes and files.
+
 ---
 
 ## 1. The team
