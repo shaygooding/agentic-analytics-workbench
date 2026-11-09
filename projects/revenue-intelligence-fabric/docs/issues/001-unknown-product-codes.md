@@ -1,6 +1,6 @@
 # 352 Unknown-description codes in dim_product
 
-**Status:** Ready to close on commit (rai and reviewer passed 2026-11-09). Not yet a GitHub issue.
+**Status:** Closed in 72bee88 (2026-11-09). Not yet a GitHub issue.
 **Created:** 2026-11-09
 **Updated 2026-11-09:** evidence re-sourced to `analysis/05_check_unknown_products.py`; decision recorded (Option B).
 **Updated 2026-11-09:** Option B implemented and re-run (`etl/05_build_dim_product.py`); `dim_product` has 4,739 rows (analysis/05 §8a); results added; not yet committed.
@@ -65,7 +65,7 @@ cancellation lines, and has 4,739 rows (§8a).
    `WHERE is_product_code AND invoice_type IN ('sale','cancellation')`
    (`sql/03_dim_product.sql`, `product_lines` CTE, before Option B). A NULL
    flag fails that filter, so those lines were quietly left out.
-3. The working-tree fix (uncommitted) is
+3. The working-tree fix (uncommitted at analysis time; now in 72bee88) is
    `COALESCE(description, '') NOT LIKE 'Dotcomgiftshop Gift Voucher%'`.
    It moved 4,242 lines from NULL to TRUE (analysis/05 §1).
 4. No line moved between TRUE and FALSE (§1). Upper-casing `stock_code`
@@ -310,7 +310,7 @@ Note 2026-11-09: the 'real products' wording in the original reason is stronger 
 
 **18 described codes:** Shay confirmed (2026-11-09) that the 18 described codes Option B drops (analysis/05 §8c) stay dropped; this applies the scope rule as written, not a new rule.
 
-**Status:** Implemented 2026-11-09 (`sql/03_dim_product.sql`, `etl/05_build_dim_product.py`); not yet committed.
+**Status:** Implemented 2026-11-09 (`sql/03_dim_product.sql`, `etl/05_build_dim_product.py`); committed in 72bee88.
 
 **Log:** `team/decisions.md`, entry dated 2026-11-09.
 
@@ -348,6 +348,8 @@ Deferred by Shay on 2026-11-09. These are not blocking issue 001.
 - [ ] analysis/04_check_case_codes.py: replace the TEMP TABLE with CTEs
       (analysis-script convention). Owner: data-intake.
 - [ ] Scripts print free-text descriptions that can contain staff first names (public UCI source). Console only; never commit console output. Carry the same point into the README limitations later. Owner: writer (README); decided by Shay 2026-11-09: no masking before this commit.
+- [ ] rai full read of description tables for staff names before the README
+      is public. Owner: rai.
 
 ---
 
