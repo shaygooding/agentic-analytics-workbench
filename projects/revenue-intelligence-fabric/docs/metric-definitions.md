@@ -83,7 +83,9 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
 - **Time to second order** = days from the first valid order to the second.
 - **Eligibility:** only customers whose first order is on or before **2011-06-09**
   (at least 6 months of follow-up), so recent customers aren't counted as "stuck" just
-  because they haven't had time.
+  because they haven't had time. **The December 2009 cohort is also excluded**, for the
+  same left-censoring reason as in cohort retention: their "first order" is often not
+  their real first order, which would overstate conversion from 1st to 2nd order.
 
 ---
 
@@ -128,3 +130,9 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
 |---|---|---|
 | 2026-11-08 | Initial definitions | Written from raw data profile, before any analysis |
 | 2026-11-08 | Churn window 90 → 120 days; last measurable quarter set to Q2 2011 | Step 3b gap check: 90 days covered 76.6% of returns, below the 80% rule; 120 days covered 83.2%. Quarter cutoff corrected (Q3 2011 ends after the follow-up cutoff). No churn results had been looked at. |
+- **2026-11-08: Funnel eligibility now excludes the December 2009 cohort.**
+  Found while building dim_customer: the funnel rule only checked the 2011-06-09 cutoff,
+  so 952 Dec 2009 customers were eligible. Because data starts in Dec 2009, many of them
+  were existing customers seen for the first time, which would inflate 1st -> 2nd order
+  conversion and shorten time to second order. Same reasoning as the cohort exclusion
+  (section 4). Changed before any funnel results were calculated.
