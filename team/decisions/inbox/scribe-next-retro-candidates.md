@@ -14,3 +14,11 @@
 - **Shay's clarification (2026-11-09):** "the existing-PR check stops only on an OPEN PR for the branch."
 - **Possible wording for the git agent:** "Before `gh pr create`, stop only if an OPEN PR exists for the head branch; merged or closed PRs are history."
 - **Raised by:** Shay.
+
+## Candidate 3: commit trailer
+
+- **Change (decided by Shay 2026-11-09, applies to all commits from now on):** the commit trailer is exactly `Co-Authored-By: Claude <noreply@anthropic.com>`, with no model name.
+- **Why:** agents run on different models (git on Sonnet, the coordinator on Opus), so each agent's attribution reminder names a different model. A model-specific trailer led to a false claim in retro error #4.
+- **Already in effect:** commits from the retro-candidates commit onward use it. Earlier commits (72bee88, 4fed952, f59bcbd, 79e324c, e41965a) used "Claude Opus 5.5" and are not rewritten.
+- **For the next retro:** record it in .claude/agents/git.md as a learned preference (not changed now).
+- **Raised by:** Shay.
