@@ -30,3 +30,21 @@ writer, rai, git; Haiku for data-intake and scribe. Log usage per project and
 revisit after the first few projects.
 **Why:** Quality first while testing; cost data decides any downgrade.
 **By:** Shay
+
+### 2026-11-09 · revenue-intelligence-fabric: dim_product holds only codes on sale or cancellation lines (Option B)
+**Decision:** Option B. "dim_product = distinct uppercase codes appearing on valid sale lines OR cancellation lines (the lines the fact tables will hold)."
+Status: implemented 2026-11-09 (`projects/revenue-intelligence-fabric/sql/03_dim_product.sql`, `projects/revenue-intelligence-fabric/etl/05_build_dim_product.py`); dim_product rebuilt to 4,739 rows; not yet committed.
+**Why:** "Under A, has_valid_sales = false would mix two meanings (cancellation-only real products vs. zero-price junk adjustment codes)."
+Note 2026-11-09: the 'real products' wording in the original reason is stronger than the evidence. The 14 codes appear only on product-code cancellation lines (no valid sale lines); has_valid_sales = false. See etl/05_build_dim_product.py run output ("Codes only on cancellations (no valid sales) 14").
+**Rejected:** Option A (keep the 352 codes with `has_valid_sales = false`).
+**Trigger:** Adding `COALESCE(description,'')` to `is_product_code` in `projects/revenue-intelligence-fabric/sql/01_clean_transactions.sql` surfaced 352 zero-price, no-customer, NULL-description codes in `dim_product`. Full issue: `projects/revenue-intelligence-fabric/docs/issues/001-unknown-product-codes.md`.
+**Scope (confirmed by Shay, 2026-11-09):** "Cancellation lines = cancellation lines where is_product_code = TRUE. Non-product codes (postage, manual, discount, bank charges, etc.) are excluded from dim_product on both sales and cancellations."
+**Follow-up rule:** the future cancellations fact table must use the same `is_product_code = TRUE` filter, so every row joins to `dim_product`.
+**18 described codes dropped (confirmed by Shay, 2026-11-09):** The 18 codes with descriptions that Option B drops are dropped. They appear only on zero-price, no-customer stock-adjustment lines, so no fact row will reference them. This applies the scope rule as written; it is not a new rule.
+**Logged:** Shay approved in session on 2026-11-09. Written directly to this file; no inbox file used.
+**By:** Shay
+
+### 2026-11-09 · revenue-intelligence-fabric: description-variety share reported on two bases
+**Decision:** projects/revenue-intelligence-fabric/docs/metric-definitions.md §7 reports 12.7% (product codes with more than one description, counted on dim_product scope lines) as the headline, plus 23% counted on all raw lines including zero-price adjustment notes. Both must come from a repo script (projects/revenue-intelligence-fabric/analysis/05_check_unknown_products.py).
+**Why:** The two bases measure different things; the dim only counts descriptions from valid sale and product cancellation lines.
+**By:** Shay
