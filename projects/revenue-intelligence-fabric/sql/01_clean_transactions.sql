@@ -2,7 +2,8 @@
 -- Builds silver_transactions from bronze_online_retail.
 -- Grain: one row per unique invoice line (after overlap + dedupe).
 -- Keeps ALL invoice types and tags them with flags; later tables filter.
--- Written in plain, standard SQL so it ports to Spark SQL in Fabric.
+-- Written as DuckDB SQL (uses CREATE OR REPLACE TABLE and TRY_CAST).
+-- Only DuckDB is used to run it. It has not been tested on any other engine.
 
 CREATE OR REPLACE TABLE silver_transactions AS
 
