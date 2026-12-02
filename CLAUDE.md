@@ -56,6 +56,28 @@ anyone.
    check everything. Fix what they find.
 7. **Retro.** Run the `retro` skill. `scribe` records the lessons.
 
+## Cost rules (added 2026-12-02)
+
+Issue 003 used ~91% of a 5-hour usage window in under an hour. These rules keep
+quality while cutting repeat work.
+
+1. **Short issue docs.** Aim for about 1 page. Goal, decisions, checks, done-criteria.
+   No restating context that lives in other docs; link to them instead.
+2. **Cite files and sections, not line numbers.** e.g. "silver-reconciliation.md,
+   Totals table". Line numbers go stale on every edit. R1 still applies: every
+   number must trace to a source.
+3. **Two review levels.**
+   - Full review (reviewer re-runs checks, R1 trace table): only before commits
+     that add or change data, SQL or scripts.
+   - Light review (reviewer reads the diff only) or none: wording, docs, notes,
+     status files.
+4. **Batch questions.** Collect all questions for Shay into one message per round.
+   Make small, reversible choices yourself and list them in the summary.
+5. **Two revision rounds max** on an issue scope. If still unclear, bring the
+   open questions to Shay instead of revising again.
+6. **Model use.** Lead: Sonnet for routine sessions; Opus for scoping new issues.
+   Reviewer: Opus. Others: Sonnet or Haiku per their agent files.
+
 **Done means:** analysis complete and saved; every delivered chart QA-passed;
 report assembled in the standard structure; reviewer says "Ready to share";
 rai has no 🔴 findings.
