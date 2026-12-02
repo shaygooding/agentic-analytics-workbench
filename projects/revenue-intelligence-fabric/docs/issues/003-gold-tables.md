@@ -41,6 +41,10 @@ Decided 2026-12-02, by Shay.
 4. **Grain:** the note wording is approved as written.
 5. **Branch:** `issue-003-gold-tables`, created from `feature/revenue-intelligence-fabric`.
 
+Decided 2026-12-02 (later the same day), by Shay.
+
+6. **Exact money:** money in `fact_sales`, `fact_cancellations` and `etl/11` uses exact DECIMAL, not floating point. `price` and `line_amount` are stored with enough decimal places that no individual line is rounded (data-intake confirms the scale is lossless against silver). Only totals are rounded, to the penny, for comparison. Gold totals must equal £19,644,510.34 / £716,425.97 / £18,928,084.37 exactly.
+
 ---
 
 ## Goal
@@ -77,7 +81,8 @@ no causal claims.
   `dim_customer`. The README rebuild steps and `docs/gold-reconciliation.md` must both
   say this.
 - Results: `data/processed/results/gold_checks.csv` (not committed): one row per check,
-  with actual, expected, rounded difference, unrounded difference, PASS/FAIL.
+  with actual, expected, difference (exact DECIMAL for gold money), PASS/FAIL; for the
+  secondary live-silver comparison, the penny-rounded DOUBLE silver value is also shown.
 - `docs/gold-reconciliation.md` (committed): see "Reconciliation doc contents".
 - README (updated during the build, once the scripts exist; data-intake): gold tables
   moved to "What is built"; `etl/06` to `etl/11` added to the rebuild steps in run order,
@@ -136,10 +141,19 @@ Stated decisions (forced by the data; evidence given; grain note approved, Decis
     arithmetic; the script confirms it). December 2011 flagged as partial
     (metric-definitions §4). Fact `date_key` = `CAST(invoice_ts AS DATE)`; both facts keep
     `invoice_ts`. Note: 83 invoices have more than one timestamp.
-- **"Exactly" means:** counts equal (difference 0); money equal after rounding to the
-  penny, `ROUND(total, 2)`, difference £0.00. Unrounded differences are reported but never
-  decide a pass. Live gross is 19,644,510.339998692, so float noise is about £0.000001 and
-  penny rounding gives an exact match.
+- **"Exactly" means:** counts equal (difference 0). Money in gold is exact DECIMAL
+  (Decision 6), so gold sums are exact; only totals are rounded to the penny for
+  comparison, and gold totals must equal £19,644,510.34 / £716,425.97 / £18,928,084.37
+  exactly (difference £0.00). Unrounded float values are no longer the basis for any pass.
+- **Silver and `etl/06` still use floating point.** Silver's `line_amount` is DOUBLE
+  (sql/01:48, 61). The unrounded gross changes in the last digits from run to run (DuckDB
+  adds floats in parallel, in varying order). It stays within about £0.00002 of the penny
+  value, so penny rounding gives an exact match. `etl/06` (already committed) used DOUBLE
+  sums with penny rounding; that is fine as a pre-build target check. The live-silver
+  comparison in `etl/11` uses the same penny rounding and is reported as secondary.
+
+  Note 2026-12-02 (evidence for the sentence above, which is unchanged): Reviewer
+  read-only test, 2026-12-02: 4 distinct unrounded gross values in 8 runs.
 
 Recorded figures (Shay calls them locked; the docs record them):
 
@@ -216,8 +230,15 @@ Products, Option B and option (a) (no conflict):
   (`etl/11`). `etl/09` writes only the one -2 row and does not touch the 5,853 original
   rows; running it twice must not add a second -2 row. Facts carry
   the line ID, `invoice`, `product_key`, `stock_code_raw`, `customer_key`, `customer_id`,
-  `date_key`, `invoice_ts`, `quantity`, `price`, `line_amount` (negative as recorded on
-  cancellations). Final names confirmed by data-intake.
+  `date_key`, `invoice_ts`, `quantity`, `price` (DECIMAL), `line_amount` (DECIMAL, =
+  `quantity` × `price`; negative as recorded on cancellations). Final names confirmed by
+  data-intake.
+- DECIMAL scale (Decision 6): data-intake picks a precision and scale for `price` and
+  `line_amount` that loses nothing against silver, and proves it: for every fact row, the
+  DECIMAL `price` cast back to DOUBLE equals silver's `price`, and the count of rows where
+  it does not is 0. The chosen scale and the check result go in
+  `docs/gold-reconciliation.md`. If no scale is lossless, data-intake stops and lead asks
+  Shay.
 - `etl/11_check_gold.py`, each check written to `gold_checks.csv`:
   1. Grain: line ID unique AND distinct 8-column tuples = row count, for each fact;
      `dim_date` has 739 unique, gap-free dates.
@@ -226,10 +247,15 @@ Products, Option B and option (a) (no conflict):
   3. Joins add no rows: row count after LEFT JOIN to all three dimensions = row count
      before; each dimension has distinct keys = rows (`dim_customer` 5,854).
   4. Reconciliation on joined data: totals computed from each fact INNER JOINed to all
-     three dimensions. Primary: against the cited constants. Secondary: against live
-     silver. `total_orders` and `known_customer_orders` from gold each equal the `etl/06`
-     figure (difference 0), labelled "first recorded here". Bridge:
-     `known_customer_orders` + 2,922 no-ID invoices = `total_orders`. Cross-check:
+     three dimensions, as DECIMAL sums. Primary: each DECIMAL total, rounded to the penny,
+     equals its target exactly (£19,644,510.34 / £716,425.97 / £18,928,084.37; difference
+     £0.00). Secondary, still reported: against live silver (DOUBLE, penny-rounded).
+     `price` and `line_amount` are confirmed to be DECIMAL types, and the lossless-scale
+     check (0 rows differ from silver) is repeated. INFO only (shown, not pass/fail):
+     per-row max |DECIMAL line_amount − silver DOUBLE line_amount| is reported for
+     information (expected below 1e-6). `total_orders` and `known_customer_orders` from
+     gold each equal the `etl/06` figure (difference 0), labelled "first recorded here".
+     Bridge: `known_customer_orders` + 2,922 no-ID invoices = `total_orders`. Cross-check:
      `SUM(dim_customer.order_count)` over keys > 0 vs `known_customer_orders` (expected
      36,598 both); any gap explained.
   4a. Customer filter: known customers counted with `customer_key > 0` = 5,852; the -2 row
@@ -242,7 +268,9 @@ Products, Option B and option (a) (no conflict):
 ## Reconciliation doc contents (`docs/gold-reconciliation.md`)
 1. Grain, columns, types and keys of each table, with the several-lines note and the 83
    multi-timestamp invoices.
-2. Recorded vs gold (after joins) vs silver, with rounded and unrounded differences;
+2. Recorded vs gold (after joins) vs silver: exact DECIMAL gold totals and their
+   differences; silver's penny-rounded DOUBLE values for the secondary comparison; the
+   DECIMAL precision and scale chosen and the lossless-scale check result;
    `total_orders` and `known_customer_orders` marked "first recorded here", with which one
    equals 39,520 and the `SUM(dim_customer.order_count)` cross-check; any non-zero
    difference explained.
@@ -319,8 +347,11 @@ Tables, grain, keys
 
 Reconciliation (computed after INNER JOIN to all three dimensions)
 - [ ] Line counts equal 1,003,343 and 17,914 (difference 0).
-- [ ] Gross, cancelled and net equal £19,644,510.34 / £716,425.97 / £18,928,084.37 after
-      rounding to the penny (difference £0.00); unrounded differences reported.
+- [ ] `price` and `line_amount` are DECIMAL in both facts (not DOUBLE); the lossless-scale
+      check passes (0 fact rows whose `price` differs from silver).
+- [ ] Gross, cancelled and net, summed as DECIMAL and rounded to the penny, equal
+      £19,644,510.34 / £716,425.97 / £18,928,084.37 exactly (difference £0.00); the
+      live-silver comparison is also reported.
 - [ ] Known customers counted with `customer_key > 0` = 5,852 (difference 0); the -2 row
       is not counted.
 - [ ] `total_orders` and `known_customer_orders` from gold each equal the `etl/06` figure
@@ -368,6 +399,10 @@ Docs and review
 - Non-product C lines carry more money (£746,371.78) than product cancellations
   (£716,425.97). Excluding them follows an existing definition, but readers may be
   surprised; the doc states it plainly.
+- Money precision: gold uses exact DECIMAL (Decision 6), so the gold totals carry no float
+  noise. The remaining risk is a scale that loses digits on some line; the lossless-scale
+  check catches it, and data-intake stops if it fails. Silver and `etl/06` still use
+  DOUBLE, whose last digits vary between runs; they are compared only after penny rounding.
 - Order figures: the reviewer's read-only count gives `total_orders` = 39,520 and
   `known_customer_orders` = 36,598; `etl/06` confirms both before the build.
 - Any existing or future customer measure written with `customer_key <> -1` would count the
