@@ -4,11 +4,14 @@ Runs sql/02_dim_customer.sql against DuckDB, then checks dim_customer:
 row count, unique keys, the Unknown row, and the flag counts.
 Run from the project folder: python etl/04_build_dim_customer.py
 """
+import os
 from pathlib import Path
 import duckdb
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = PROJECT_DIR / "data" / "duckdb" / "revenue.duckdb"
+# Database path. Default: the project database. REVENUE_DB_PATH (optional) points at a
+# copy, for rebuild tests only. Leave it unset for the real run.
+DB_PATH = Path(os.environ.get("REVENUE_DB_PATH", str(PROJECT_DIR / "data" / "duckdb" / "revenue.duckdb")))
 SQL_PATH = PROJECT_DIR / "sql" / "02_dim_customer.sql"
 
 con = duckdb.connect(str(DB_PATH))

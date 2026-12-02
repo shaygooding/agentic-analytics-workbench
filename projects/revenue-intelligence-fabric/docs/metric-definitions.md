@@ -62,9 +62,25 @@ A **valid order** is an invoice with at least one valid sale line.
 **Cancellations** ("C" invoices) are kept in a separate table so cancelled revenue can
 be reported, but they never count as orders.
 
+**Customer keys (`customer_key`).** Three meanings, set by Issue 003 Decision 2:
+
+| Key | Meaning | Where it appears |
+|---|---|---|
+| -1 | No customer ID recorded on the line ("Unknown customer") | `fact_sales`, `fact_cancellations`, and `dim_customer` (one row) |
+| -2 | Customer with cancellations only (ID not in dim_customer): the ID is on a cancellation line but on no valid sale line | `fact_cancellations` and `dim_customer` (one row, added by `etl/09`) |
+| > 0 | A known customer (the customer ID) | Both facts and `dim_customer` |
+
+**Rule for customer measures: use `customer_key > 0`.** A filter of `customer_key <> -1`
+would also count the -2 row as a customer (a difference of 1 today; Issue 003 check 4v).
+Customer counts, known_customer_orders, retention and churn all use `customer_key > 0`.
+
 **Missing Customer ID** rows [243,007 rows, 15.4% of revenue] stay in revenue totals
-and link to an "Unknown customer" row (customer key = -1). They are excluded from
+and link to the -1 row ("Unknown customer", customer key = -1). They are excluded from
 every customer-level metric.
+
+**Order figures (Issue 003 Decision 3).** Two named figures, never just "orders":
+- `total_orders` = distinct invoices on valid sale lines, all customer keys (including -1).
+- `known_customer_orders` = the same, only where `customer_key > 0`. Retention and churn use this one.
 
 ---
 
@@ -187,3 +203,11 @@ Currency: British pounds (GBP), as recorded. No currency conversion.
   for the cancellations fact table is in section 1a; the description-variety
   share in section 7 is now 12.7% (headline) and 23.0% (all raw lines). Revenue
   is unchanged (§10a). Made before any retention, funnel, or churn results.
+- **2026-12-02: Customer keys -1 and -2 defined; customer measures use `customer_key > 0`
+  (Issue 003, Decisions 2 and 3).** -1 = no customer ID recorded (was defined here only as
+  "Unknown customer"). -2 = customer with cancellations only (ID not in dim_customer), one row added to `dim_customer` with country 'Unknown'
+  by `etl/09` for 87 cancellation lines (23 IDs). Customer measures use `customer_key > 0`,
+  because `customer_key <> -1` would count the -2 row. Two order figures are named and
+  recorded for the first time: `total_orders` (39,520) and `known_customer_orders` (36,598).
+  Reason: the gold tables need a precise customer rule before any customer measure is built.
+  No retention, funnel or churn result was changed.

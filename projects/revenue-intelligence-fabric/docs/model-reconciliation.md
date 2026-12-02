@@ -10,6 +10,12 @@ Built from `silver_transactions` (see `silver-reconciliation.md`).
 **Grain:** one row per customer with at least one valid sale line, plus one
 "Unknown" row (key -1) for valid lines with no customer ID.
 
+**Key meanings (Issue 003, Decision 2; added 2026-12-02).** -1 = no customer ID recorded.
+-2 = customer with cancellations only (the 87 cancellation lines, 23 IDs, whose ID is on no
+valid sale line; one row added by `etl/09_add_dim_customer_minus2.py`, so `dim_customer`
+has 5,854 rows). Customer measures use `customer_key > 0`, not `customer_key <> -1`
+(`docs/metric-definitions.md`, section 1).
+
 ### Structure checks
 | Check | Actual | Expected | Status |
 |---|---:|---:|---|
