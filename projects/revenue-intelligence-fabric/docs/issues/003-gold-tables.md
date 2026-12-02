@@ -1,0 +1,385 @@
+# Issue 003: Build the gold tables (fact_sales, fact_cancellations, dim_date), reconciled exactly to the recorded totals
+
+**Status:** Approved 2026-12-02; not started.
+**Record:** local issue file (`gh` is not installed).
+**Branch:** `issue-003-gold-tables`, created from `feature/revenue-intelligence-fabric`.
+Never main.
+**Depends on:** `silver_transactions`, `dim_customer`, `dim_product` (built).
+**Blocks:** Issue 002.
+
+---
+
+## Decision
+
+Decided 2026-12-02, by Shay.
+
+1. **Non-product C lines:** the 1,190 non-product C lines (£746,371.78) are excluded as a
+   counted, listed exclusion. `docs/gold-reconciliation.md` states plainly that net
+   revenue excludes them, and that these adjustments carry more money than the product
+   cancellations (£716,425.97).
+2. **Customer key:** -1 for the 328 cancellation lines with no customer ID. A -2
+   "Customer with cancellations only" row is added to `dim_customer` for the 87 lines
+   (23 IDs), appended without a rebuild, so `dim_customer` has 5,854 rows. The raw
+   `customer_id` is kept on both facts.
+3. **Order count:** first recorded here. Two named figures are recorded, and both are
+   reconciled:
+   - `total_orders` = distinct non-C invoices on valid sale lines, all customer keys
+     including -1.
+   - `known_customer_orders` = the same, but only where `customer_key` > 0.
+   The pre-build script (`etl/06`) must confirm which of these the live 39,520 is. The
+   reviewer computed 39,520 as distinct invoices with valid sale lines, which suggests
+   `total_orders`, but that is not confirmed. Retention and churn use
+   `known_customer_orders`. Both are named clearly everywhere so later analysis does not
+   mix them up.
+
+   Note 2026-12-02 (reviewer's read-only count on `silver_transactions WHERE
+   is_valid_sale_line`; Shay's decision text above is unchanged): expected
+   `total_orders` = 39,520 and `known_customer_orders` = 36,598 (`customer_id` NOT NULL).
+   2,922 invoices have no customer ID on any line; no invoice mixes missing and known IDs
+   or has two customers; 36,598 + 2,922 = 39,520. `SUM(dim_customer.order_count)` over
+   keys > 0 = 36,598. These are expected values; `etl/06` confirms them.
+4. **Grain:** the note wording is approved as written.
+5. **Branch:** `issue-003-gold-tables`, created from `feature/revenue-intelligence-fabric`.
+
+---
+
+## Goal
+Shay asked to "build gold tables, reconciled to the locked revenue totals." Build exactly
+three new tables in the local DuckDB database: `fact_sales`, `fact_cancellations` and
+`dim_date`, each with a stated grain. Join them to the existing `dim_customer` and
+`dim_product`. Prove, after the joins, that line counts, revenue and customer count equal
+the recorded figures exactly (counts equal; money equal after rounding to the penny).
+Record two order counts (`total_orders`, `known_customer_orders`) for the first time.
+Account for every cancellation ("C") line, and handle the Dec 2009 cohort and the 352
+codes from issue 001 as already decided. This is descriptive data engineering; it makes
+no causal claims.
+
+## Project folder and deliverables
+- Project folder: `projects/revenue-intelligence-fabric/` (exists; no new folder, no rename).
+- Database: `data/duckdb/revenue.duckdb` (not committed).
+- New SQL (proposed names): `sql/04_dim_date.sql`, `sql/05_fact_sales.sql`,
+  `sql/06_dim_customer_add_cancellations_only.sql` (appends the -2 row only),
+  `sql/07_fact_cancellations.sql`.
+- New scripts (proposed), in run order:
+  1. `etl/06_record_prebuild_counts.py` (read-only; records `total_orders`,
+     `known_customer_orders`, the customer-key counts and the C-line breakdown).
+  2. `etl/07_build_dim_date.py` (runs `sql/04`).
+  3. `etl/08_build_fact_sales.py` (runs `sql/05`).
+  4. `etl/09_add_dim_customer_minus2.py` (runs `sql/06`; appends the -2 "Customer with
+     cancellations only" row to `dim_customer`; must run BEFORE the `fact_cancellations`
+     build so the 87 lines have a row to match).
+  5. `etl/10_build_fact_cancellations.py` (runs `sql/07`).
+  6. `etl/11_check_gold.py` (all checks; read-only; asserts on any FAIL).
+- **Why the -2 row has its own script:** `etl/04_build_dim_customer.py` uses
+  `CREATE OR REPLACE TABLE` (sql/02:7), so any rebuild of `dim_customer` drops the -2 row.
+  After any rerun of `etl/04`, `etl/09_add_dim_customer_minus2.py` must be re-run
+  (then `etl/10` and `etl/11`), or the 87 cancellation lines stop matching
+  `dim_customer`. The README rebuild steps and `docs/gold-reconciliation.md` must both
+  say this.
+- Results: `data/processed/results/gold_checks.csv` (not committed): one row per check,
+  with actual, expected, rounded difference, unrounded difference, PASS/FAIL.
+- `docs/gold-reconciliation.md` (committed): see "Reconciliation doc contents".
+- README (updated during the build, once the scripts exist; data-intake): gold tables
+  moved to "What is built"; `etl/06` to `etl/11` added to the rebuild steps in run order,
+  with `etl/09_add_dim_customer_minus2.py` as its own step and the note that it must be
+  re-run after any rerun of `etl/04`.
+- Cost log: `COST_LOG.md`. Figures and report: none.
+- Read-only inputs: `data/raw/*`, `silver_transactions`, `dim_product`. `dim_customer` is
+  read-only apart from the one -2 row appended by `etl/09_add_dim_customer_minus2.py`
+  (Decision 2).
+
+## Context
+- Data notes live in `docs/` (no `DATA_NOTES.md`). Silver columns: `sql/01` lines 33–86.
+- `dim_customer` (`sql/02_dim_customer.sql`, run by `etl/04_build_dim_customer.py`): key
+  `customer_key` (= `customer_id`; -1 = Unknown, defined for valid sale lines with no ID,
+  sql/02:3–4, 82–87); one row per customer with at least one valid sale line, plus the
+  Unknown row; 5,853 rows before this issue, 5,854 after (Decision 2).
+- `dim_product` (`sql/03_dim_product.sql`, run by `etl/05_build_dim_product.py`): key
+  `product_key` (= upper-cased `stock_code`); Option B scope; 4,739 rows.
+- Skills/standards: `data-profiler` (data-intake), `retro` (scribe); retro rules R1–R3
+  (`team/retros/weekend-1.md`:84–101).
+- Related issues: 001 (closed), 002 (decided; waits on this issue).
+
+## Agreed definitions
+Agreed by Shay:
+- Exactly three new tables: `fact_sales`, `fact_cancellations`, `dim_date`.
+- Each has a stated grain. Both facts join to `dim_customer`, `dim_product` and `dim_date`.
+- Gold matches the recorded figures exactly; any difference is explained in the doc.
+- Cancellations are kept separate from sales: product C lines go to `fact_cancellations`;
+  non-product C lines are excluded and reported (Decision 1).
+- Every number traces to its source (R1).
+- Work on branch `issue-003-gold-tables`; reviewer checks before any commit; Shay approves
+  every commit and every push; git never pushes on its own.
+- **Customer measures use `customer_key > 0`.** This replaces the written filter
+  `customer_key <> -1` (sql/02:82–83), which would count the new -2 row as a customer. It
+  matches Shay's `known_customer_orders` definition (Decision 3). Key meanings: -1 = no
+  customer ID recorded; -2 = customer with cancellations only (Decision 2); > 0 = a known
+  customer. `metric-definitions.md` (around lines 65–67) and `model-reconciliation.md`
+  (around lines 10–11) are updated during the build to say this.
+
+Stated decisions (forced by the data; evidence given; grain note approved, Decision 4):
+- **Grain = one row per silver line, with a line ID.**
+  - `fact_sales`: one row = one product line on one invoice (Shay's wording). Note: one
+    product can appear on several lines of the same invoice. 1,003,343 lines but only
+    992,039 distinct (`invoice`, `stock_code`) pairs; 10,941 pairs repeat over 22,245
+    lines, up to 4 per pair, and the quantity differs in 10,825 of those groups.
+    `sales_line_id` = ROW_NUMBER ordered over all 8 columns: `invoice`, `stock_code_raw`,
+    `description`, `quantity`, `invoice_ts`, `price`, `customer_id`, `country`.
+  - `fact_cancellations`: one row = one product line on one C invoice, same note (17,914
+    lines, 17,850 distinct pairs; even (invoice, code, quantity, price) has 4 collisions).
+    Key `cancellation_line_id`, built the same way. Not linked to `fact_sales`; no column
+    supports that link.
+  - Only the 8-column tuple is unique; the duplicate removal at sql/01:24–29 guarantees it.
+  - `dim_date`: one row = one calendar date, key `date_key` (DATE). Generated as a
+    continuous range from 2009-12-01 to 2011-12-09 (`data-quality-log.md`:9), never as the
+    DISTINCT fact dates, because 135 days have no fact rows. Expected 739 rows (lead's
+    arithmetic; the script confirms it). December 2011 flagged as partial
+    (metric-definitions §4). Fact `date_key` = `CAST(invoice_ts AS DATE)`; both facts keep
+    `invoice_ts`. Note: 83 invoices have more than one timestamp.
+- **"Exactly" means:** counts equal (difference 0); money equal after rounding to the
+  penny, `ROUND(total, 2)`, difference £0.00. Unrounded differences are reported but never
+  decide a pass. Live gross is 19,644,510.339998692, so float noise is about £0.000001 and
+  penny rounding gives an exact match.
+
+Recorded figures (Shay calls them locked; the docs record them):
+
+| Figure | Value | Source | Status |
+|---|---:|---|---|
+| Valid sale lines | 1,003,343 | silver-reconciliation.md:93 | match |
+| Product cancellation lines | 17,914 | silver-reconciliation.md:94 | match |
+| Gross revenue (£) | 19,644,510.34 | silver-reconciliation.md:95 | match |
+| Cancelled revenue (£) | 716,425.97 | silver-reconciliation.md:96 | match |
+| Net revenue (£) | 18,928,084.37 | silver-reconciliation.md:97 | match |
+| Known customers (`customer_key > 0`) | 5,852 | model-reconciliation.md:16, 19 | match |
+| `total_orders` (distinct non-C invoices on valid sale lines, all customer keys including -1) | expected 39,520 (reviewer's read-only count); `etl/06` confirms | none; definition only, metric-definitions.md:78 | **first recorded here** |
+| `known_customer_orders` (same, `customer_key` > 0 only) | expected 36,598 (reviewer's read-only count); `etl/06` confirms | none | **first recorded here** |
+
+Where the recorded figures come from: the five line and revenue figures were rebuilt from
+bronze by analysis/05 (lines 44–49, 852–875) and cross-checked against silver (lines
+879–890). The customer count is `etl/04` run output, built from silver. The two order
+figures will be counted from silver by `etl/06`. So this issue shows gold agrees with
+these earlier builds, not that the cleaning rules themselves are right. Retention and
+churn use `known_customer_orders`; neither order figure may be called just "orders" in
+any doc.
+
+C lines (Decision 1):
+- 19,104 C lines (silver-reconciliation.md:23): 17,914 product lines →
+  `fact_cancellations`. 1,190 non-product lines (£746,371.78; M £423,299.71, AMAZONFEE
+  £241,988.30, BANK CHARGES £36,001.49) are excluded and reported by code, per
+  metric-definitions.md:76 and team/decisions.md:44. Net revenue excludes them, and they
+  carry more money than the product cancellations (£716,425.97); the doc says so plainly.
+- No C invoice is typed as a sale (sql/01:62–66, 83), so 0 C lines in `fact_sales`;
+  checked anyway.
+- Silver row bridge: 1,003,343 + 17,914 + 10,583 excluded sale lines + 1,190 + 6 bad-debt
+  = 1,033,036.
+
+Customer keys (Decision 2):
+- `fact_sales`: `customer_id`, or -1 when NULL (226,760 lines, silver-reconciliation.md:35);
+  0 non-null unmatched.
+- `fact_cancellations`: 328 NULL-ID lines → -1; 87 lines (23 IDs) not in `dim_customer` →
+  -2 "Customer with cancellations only", one row appended to `dim_customer` without a
+  rebuild (5,853 → 5,854 rows) by its own script, `etl/09_add_dim_customer_minus2.py`,
+  before `fact_cancellations` is built. Re-run it after any rerun of `etl/04`.
+- Together: 415 cancellation lines, £7,878.67. Raw `customer_id` is kept on both facts.
+
+Dec 2009 cohort (existing flag; nothing new in gold):
+- `dim_customer.is_cohort_excluded` is TRUE when `cohort_month` = 2009-12-01
+  (sql/02_dim_customer.sql:58–60); `is_funnel_eligible` also excludes these customers
+  (sql/02:64–65); 952 customers (model-reconciliation.md:25). Reason: left-censoring; the
+  data starts that month (metric-definitions.md:102–104).
+- The facts keep their lines (real revenue); retention and funnel measures filter through
+  `customer_key`. The -1 and -2 rows have NULL flags, so customer measures use
+  `customer_key > 0` (rule in Agreed definitions above). Today's written rule covers only
+  -1: no-ID rows link to -1 and are excluded from customer metrics
+  (metric-definitions.md:66–67).
+
+Products, Option B and option (a) (no conflict):
+- **Option B** (issue 001:212; team/decisions.md:36–37) sets the scope of `dim_product`:
+  codes on valid sale lines or product cancellation lines.
+- **Option (a)** (issue 001:231–232; ticked at :400–405) is the fact-loading rule: load
+  only valid sale lines and product cancellation lines, so every fact row matches
+  `dim_product`.
+- The 352 codes (issue 001:1, 14; team/decisions.md:41; model-reconciliation.md:61) are
+  out of scope (issue 001:138–139). Check: 0 of the 352 appear in either fact. The same
+  check covers the 18 described codes (team/decisions.md:45). Code bridge: 5,109 − 352 −
+  18 = 4,739 = distinct fact `product_key` = `dim_product` rows.
+
+## Analysis requirements
+- Pre-build (`etl/06`, read-only): record `total_orders` (expected 39,520) and
+  `known_customer_orders` (expected 36,598); confirm the bridge `known_customer_orders` +
+  2,922 invoices with no customer ID on any line = `total_orders`, with 0 invoices mixing
+  missing and known IDs and 0 invoices with two customers; record the customer-key counts
+  (328 / 87 / 23 IDs / £7,878.67) and the 1,190 C-line breakdown by code. Recompute; do
+  not copy.
+- Build order: `dim_date` (`etl/07`), then `fact_sales` (`etl/08`), then append the -2 row
+  to `dim_customer` (`etl/09`), then `fact_cancellations` (`etl/10`), then the checks
+  (`etl/11`). `etl/09` writes only the one -2 row and does not touch the 5,853 original
+  rows; running it twice must not add a second -2 row. Facts carry
+  the line ID, `invoice`, `product_key`, `stock_code_raw`, `customer_key`, `customer_id`,
+  `date_key`, `invoice_ts`, `quantity`, `price`, `line_amount` (negative as recorded on
+  cancellations). Final names confirmed by data-intake.
+- `etl/11_check_gold.py`, each check written to `gold_checks.csv`:
+  1. Grain: line ID unique AND distinct 8-column tuples = row count, for each fact;
+     `dim_date` has 739 unique, gap-free dates.
+  2. Keys match: unmatched product and date keys = 0; customer keys per Decision 2, with
+     counts and £.
+  3. Joins add no rows: row count after LEFT JOIN to all three dimensions = row count
+     before; each dimension has distinct keys = rows (`dim_customer` 5,854).
+  4. Reconciliation on joined data: totals computed from each fact INNER JOINed to all
+     three dimensions. Primary: against the cited constants. Secondary: against live
+     silver. `total_orders` and `known_customer_orders` from gold each equal the `etl/06`
+     figure (difference 0), labelled "first recorded here". Bridge:
+     `known_customer_orders` + 2,922 no-ID invoices = `total_orders`. Cross-check:
+     `SUM(dim_customer.order_count)` over keys > 0 vs `known_customer_orders` (expected
+     36,598 both); any gap explained.
+  4a. Customer filter: known customers counted with `customer_key > 0` = 5,852; the -2 row
+     (and the -1 row) is not counted; a count using `customer_key <> -1` is printed beside
+     it to show the difference of 1.
+  5. C-line accounting and the silver row bridge.
+  6. Dec 2009: 952 fact customers join to `is_cohort_excluded` = TRUE.
+  7. Option B: 0 of the 352 (and 0 of the 18) codes in either fact; code bridge = 4,739.
+
+## Reconciliation doc contents (`docs/gold-reconciliation.md`)
+1. Grain, columns, types and keys of each table, with the several-lines note and the 83
+   multi-timestamp invoices.
+2. Recorded vs gold (after joins) vs silver, with rounded and unrounded differences;
+   `total_orders` and `known_customer_orders` marked "first recorded here", with which one
+   equals 39,520 and the `SUM(dim_customer.order_count)` cross-check; any non-zero
+   difference explained.
+3. Grain, key-match and join results; -1 / -2 counts and £; the -2 row appended by
+   `etl/09_add_dim_customer_minus2.py`, with the note that it must be re-run after any
+   rerun of `etl/04`, or the 87 cancellation lines stop matching `dim_customer`.
+4. C-line accounting: 1,190 lines and £746,371.78 by code; a plain statement that net
+   revenue excludes them and that they carry more money than the product cancellations;
+   the silver row bridge.
+5. Dec 2009 cohort: the flag, citations and the check.
+6. Option B and option (a), the 352 + 18 codes, and the check.
+7. R1 trace table: every number → script section or doc file:line.
+8. Run date, DuckDB version, and the script behind each number.
+
+## Workstreams and handoffs
+1. **lead: coordination.** Tracks handoffs; keeps files in the project folder; logs
+   `COST_LOG.md`; asks Shay before every commit and push.
+2. **git: branch.** Creates `issue-003-gold-tables` from
+   `feature/revenue-intelligence-fabric` with Shay's OK. Never main.
+3. **data-intake: pre-build counts.** Writes and runs `etl/06` (read-only). Hands
+   `total_orders`, `known_customer_orders` (and which equals 39,520) and the other counts
+   to lead and reviewer.
+4. **data-intake: build and check.** Follows `data-profiler`. Writes `sql/04–07` and
+   `etl/07–11` and runs them in order: `etl/07` (dim_date), `etl/08` (fact_sales),
+   `etl/09` (-2 row), `etl/10` (fact_cancellations), `etl/11` (checks). Saves
+   `gold_checks.csv`; writes `docs/gold-reconciliation.md` from pasted output; updates the
+   README rebuild steps (with `etl/09` as its own step and the re-run-after-`etl/04`
+   note). Updates `metric-definitions.md` (around lines 65–67) and
+   `model-reconciliation.md` (around lines 10–11) to define -1 (no customer ID recorded),
+   -2 (customer with cancellations only) and the `customer_key > 0` rule for customer
+   measures; the change log in `metric-definitions.md` records it. Adds a short handoff
+   note to this issue file when done. Hands to rai, reviewer, and issue 002 (counts,
+   columns, types, keys).
+5. **rai: responsible-use check.** No data file tracked; no free-text descriptions (the
+   C-line list shows codes only) and no customer IDs in docs (the 23 IDs are counted, not
+   listed). Hands findings to reviewer.
+6. **reviewer: independent check before any commit.** Re-runs `etl/11` itself (read-only),
+   compares with data-intake's output, adds its own query for the joined totals, and marks
+   each criterion pass/fail with the R1 table. Nothing is staged until the verdict is
+   "Ready to share".
+7. **git: commit on Shay's approval.** Message body from this issue's Decision and Results
+   sections (R2), checked by reviewer. Stops before push; Shay approves and does every push.
+8. **scribe: log.** Records the Decision section and the two first-recorded order figures
+   in `team/decisions.md` after approval; updates `team/now.md`; runs `retro`.
+
+Not included: statistician, modeler, viz, writer.
+
+## Acceptance criteria
+Process
+- [ ] Work is on `issue-003-gold-tables`, created from `feature/revenue-intelligence-fabric`
+      (not main).
+- [ ] reviewer re-ran `etl/11` independently and gave its verdict and R1 table before any
+      commit.
+- [ ] Every commit and push was approved by Shay in session; git pushed nothing on its own.
+- [ ] `analysis/00_profile_raw.py` is not run in this issue (team/now.md:11;
+      README.md:110–120).
+- [ ] All new files are inside the project folder; `data/raw/`, `silver_transactions`
+      (1,033,036) and `dim_product` (4,739) are unchanged; `dim_customer` = 5,853 original
+      rows unchanged + one -2 row (5,854 rows), added only by
+      `etl/09_add_dim_customer_minus2.py`, which ran before `etl/10` (fact_cancellations);
+      running `etl/09` a second time leaves exactly one -2 row.
+
+Tables, grain, keys
+- [ ] Exactly three new tables; each grain documented, with the several-lines note.
+- [ ] Each fact: line ID unique AND distinct 8-column tuples = row count (1,003,343;
+      17,914).
+- [ ] `dim_date`: 739 continuous dates, 2009-12-01 to 2011-12-09, no gaps or duplicates;
+      both facts keep `invoice_ts`.
+- [ ] Unmatched product and date keys = 0; `fact_sales`: 226,760 on -1, 0 other
+      unmatched; `fact_cancellations`: 328 on -1 and 87 on -2 (£7,878.67 in total), counts
+      reported; raw `customer_id` on both facts.
+- [ ] No extra rows from joins: each fact's row count is unchanged after LEFT JOIN to all
+      three dimensions.
+
+Reconciliation (computed after INNER JOIN to all three dimensions)
+- [ ] Line counts equal 1,003,343 and 17,914 (difference 0).
+- [ ] Gross, cancelled and net equal £19,644,510.34 / £716,425.97 / £18,928,084.37 after
+      rounding to the penny (difference £0.00); unrounded differences reported.
+- [ ] Known customers counted with `customer_key > 0` = 5,852 (difference 0); the -2 row
+      is not counted.
+- [ ] `total_orders` and `known_customer_orders` from gold each equal the `etl/06` figure
+      (difference 0; expected 39,520 and 36,598); both are labelled "first recorded
+      here", not a match; the bridge `known_customer_orders` + 2,922 no-ID invoices =
+      `total_orders` holds; `SUM(dim_customer.order_count)` over keys > 0 equals
+      `known_customer_orders`, or any gap is explained.
+- [ ] Neither order figure is called just "orders" in any doc.
+- [ ] Primary comparison is against the cited constants; the live-silver comparison is also
+      reported; every row of `gold_checks.csv` is PASS and appears in the doc.
+
+Cancellations, cohort, products
+- [ ] 0 C lines in `fact_sales`; all 19,104 C lines accounted for: 17,914 in the fact +
+      1,190 excluded (£746,371.78), listed by code; the doc states that net revenue
+      excludes them and that they carry more money than the product cancellations; the
+      silver bridge sums to 1,033,036.
+- [ ] Dec 2009: no new fact column; 952 fact customers join to `is_cohort_excluded` = TRUE;
+      sql/02:58–60 and :64–65 cited.
+- [ ] Option B / option (a): 0 of the 352 codes (and 0 of the 18) in either fact; code
+      bridge 5,109 − 352 − 18 = 4,739.
+
+Docs and review
+- [ ] `docs/gold-reconciliation.md` covers sections 1–8; every number has a source (R1).
+- [ ] README lists `etl/06` to `etl/11` in run order, with
+      `etl/09_add_dim_customer_minus2.py` as its own step, and says it must be re-run
+      after any rerun of `etl/04` (or the 87 cancellation lines stop matching); a clean
+      run in order completes without errors.
+- [ ] `docs/gold-reconciliation.md` carries the same re-run note for `etl/09`.
+- [ ] `metric-definitions.md` and `model-reconciliation.md` define -1 (no customer ID
+      recorded), -2 (customer with cancellations only) and the `customer_key > 0` rule;
+      the `metric-definitions.md` change log has a dated entry for it.
+- [ ] `git check-ignore` confirms the CSV and DuckDB files are ignored.
+- [ ] rai has no red findings; reviewer has marked every criterion.
+- [ ] Each workstream's handoff note (what it produced and where it saved it) exists in this
+      issue file.
+
+## Assumptions to confirm
+- Table, column and script names are proposals; data-intake confirms the final names.
+- 739 `dim_date` rows is lead's arithmetic until the script confirms it.
+
+## Risks and unknowns
+- The recorded figures come from earlier builds of the same cleaning rules (bronze rebuild
+  in analysis/05, cross-checked against silver), so a match shows gold agrees with them,
+  not that the cleaning rules are right.
+- Non-product C lines carry more money (£746,371.78) than product cancellations
+  (£716,425.97). Excluding them follows an existing definition, but readers may be
+  surprised; the doc states it plainly.
+- Order figures: the reviewer's read-only count gives `total_orders` = 39,520 and
+  `known_customer_orders` = 36,598; `etl/06` confirms both before the build.
+- Any existing or future customer measure written with `customer_key <> -1` would count the
+  -2 row. Mitigation: the `> 0` rule in the docs and check 4a in `etl/11`.
+- A later rerun of `etl/04` silently drops the -2 row (sql/02:7 replaces the table); the 87
+  cancellation lines then stop matching. Mitigation: `etl/09` re-run note in the README and
+  `docs/gold-reconciliation.md`; `etl/11` fails loudly on unmatched customer keys.
+- 83 multi-timestamp invoices: any later "order date" measure needs a rule (out of scope).
+- Fabric trial ends ~2027-01-07; delay here shrinks issue 002's window.
+
+## Out of scope
+- Any other table; rebuilding silver, `dim_customer` (only the -2 row is appended, by
+  `etl/09`) or `dim_product`.
+- Linking cancellations to sales; an order-date rule.
+- Running analysis/00; Parquet, Fabric, Power BI (issue 002); DAX; retention, funnel, churn.
