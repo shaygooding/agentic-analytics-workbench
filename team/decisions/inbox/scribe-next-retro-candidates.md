@@ -22,3 +22,14 @@
 - **Already in effect:** commits from the retro-candidates commit onward use it. Earlier commits (72bee88, 4fed952, f59bcbd, 79e324c, e41965a) used "Claude Opus 5.5" and are not rewritten.
 - **For the next retro:** record it in .claude/agents/git.md as a learned preference (not changed now).
 - **Raised by:** Shay.
+
+## Note: PR #3 merged on its own (2026-11-09)
+- **What happened:** Shay merged PR #3 (the 3 team-log commits 83d6142, 56cbc0c, deebad2: retro inbox and error #4 correction) on its own, intentionally, at 2026-11-09 19:30 UTC. The commits had passed R2 checks before commit.
+- **Stale line:** the Weekend 1 handoff assumed those 3 commits would ride in the Weekend 2 PR. Its Step 8 line ("also carries the 3 team-log commits") is now out of date. Not a problem; update the handoff when it's next used.
+- **Raised by:** Shay.
+
+## Candidate 4: check for merged PRs before a sync step
+- **Candidate:** when a handoff names a sync step, the git agent checks for merged PRs first (e.g. `git fetch origin` + `gh pr list --head <branch> --state merged`, and compare the expected origin/main tip with the real one) before checkout/pull/merge.
+- **Evidence:** in Weekend 2 Step 0 the git agent fetched first and stopped when origin/main had moved from the expected 9cf2e18 to 7aa3837 (PR #3). That caught the mismatch before any merge was made.
+- **Outcome:** Shay chose fast-forward only: main and the feature branch both at 7aa3837, no merge commit.
+- **Raised by:** Shay.

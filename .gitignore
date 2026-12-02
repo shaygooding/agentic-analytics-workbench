@@ -46,3 +46,7 @@ Thumbs.db
 projects/revenue-intelligence-fabric/data/raw/
 
 projects/revenue-intelligence-fabric/data/duckdb/
+
+# Power BI Project (PBIP) local files: cache.abf holds a local copy of the model AND its data; localSettings.json is per-user/machine. Power BI Desktop only writes these rules itself when no .gitignore exists, so they must be here.
+**/.pbi/cache.abf
+**/.pbi/localSettings.json

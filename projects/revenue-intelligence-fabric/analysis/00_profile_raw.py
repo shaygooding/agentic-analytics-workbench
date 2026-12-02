@@ -12,7 +12,8 @@ What this script does:
      the dataset supports retention, funnel, and churn analysis.
   4. Saves a Markdown report to docs/data-profile-raw.md (safe to commit).
   5. Saves one combined CSV to data/raw/ (gitignored). CSV loads much faster than
-     Excel and is what we'll upload to the Fabric Lakehouse in Step 5.
+     Excel. etl/01_load_bronze.py reads this CSV and loads it into a local DuckDB
+     database (data/duckdb/revenue.duckdb) as the bronze_online_retail table.
 
 Run from the repo root:
     python projects/revenue-intelligence-fabric/analysis/00_profile_raw.py

@@ -5,15 +5,14 @@ description: Required evaluation standards for ANY machine learning or statistic
 
 # ML Evaluation Standards
 
-These rules draw on Shay's MADS coursework, Patrick Riley's "Three pitfalls to
-avoid in machine learning," and Hamel Husain's "Your AI Product Needs Evals."
-They are the minimum bar, not extras.
+These rules combine general model-evaluation practice with ideas from two
+published sources, listed under **Sources** at the end of this file (Riley,
+2019; Husain, 2024). They are the minimum bar, not extras.
 
-A detailed method-selection guide based on that coursework
-(`references/method-selection.md`) is kept locally and not published, because
-the course materials aren't licensed for redistribution. If the file is
-missing, start with the simplest reasonable method and justify the choice in
-writing.
+A detailed method-selection guide (`references/method-selection.md`) is kept
+locally and not published, because the course materials it draws on aren't
+licensed for redistribution. If the file is missing, start with the simplest
+reasonable method and justify the choice in writing.
 
 Work through the stages in order. Write what you did at each stage in
 `RESULTS.md` under an **Evaluation** heading. If a stage doesn't apply, say why
@@ -25,15 +24,19 @@ in one line instead of skipping it silently.
 
 A precise model that answers the wrong question is worse than no model.
 
-- **Name the real goal.** What decision does the prediction support? Example
-  from Riley: the real question was "should this patient see a doctor?", not
-  "which single disease is this?"
+- **Name the real goal.** What decision does the prediction support? A model
+  can solve a narrower or different problem than the one the decision needs.
+  In a medical example, the useful output was a yes/no on whether someone
+  needs a doctor's visit, and naming the exact illness was not required
+  (Riley, 2019).
 - **Name the costs of each error.** Is a false alarm (false positive) or a
   miss (false negative) worse? By how much? This decides the metric.
 - **Check the metric matches the goal.** A model can score well on the
   training loss (the error it was optimized for) and still fail the real
-  task. Riley's example: a model judged only on one-step-ahead error looked
-  fine but produced nonsense over many steps.
+  task. For instance, a model scored only on how well it predicts the next
+  single step can look accurate, yet its output falls apart once those
+  predictions are fed back in and run forward over a long stretch
+  (Riley, 2019).
 - **Check the label.** Are the labels trustworthy? If experts disagree, a
   single label or a majority vote may be wrong. Note it.
 - **Pick the method** with `references/method-selection.md`. Start with the
@@ -67,8 +70,10 @@ Rules:
 
 Leakage means the model sees information it won't have at prediction time.
 Hidden variables (confounders) are outside factors that drive both the
-features and the target, so the model learns the wrong pattern. Riley's
-plasma model was really predicting *when* experiments ran, not physics.
+features and the target, so the model learns the wrong pattern. In one
+physics example, a model that seemed to have learned how plasma experiments
+behave was mostly picking up *when* each experiment took place
+(Riley, 2019).
 
 Required checks:
 - **Availability check:** For each feature, confirm it is known *before* the
@@ -161,9 +166,9 @@ each one, and turn what you learn into a specific fix. Also check results by
 segment (customer type, channel, region), because a good overall score can
 hide a group the model fails badly.
 
-A detailed failure-analysis guide based on that coursework
-(`references/failure-analysis.md`) is kept locally and not published, because
-the course materials aren't licensed for redistribution.
+A detailed failure-analysis guide (`references/failure-analysis.md`) is kept
+locally and not published, because the course materials it draws on aren't
+licensed for redistribution.
 
 ## Stage 7: Report
 
@@ -189,3 +194,10 @@ limits. Every number must trace to a script or notebook cell.
 
 If the "model" is an LLM prompt or pipeline (e.g. an LLM classifier), also
 follow `references/llm-evals.md`.
+
+## Sources
+
+- Riley, "Three pitfalls to avoid in machine learning," Nature, 2019, PubMed
+  31363197. Cited above as (Riley, 2019).
+- Hamel Husain, "Your AI Product Needs Evals" (2024). Cited above as
+  (Husain, 2024); see `references/llm-evals.md`.
