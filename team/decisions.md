@@ -65,3 +65,11 @@ Note 2026-11-09: the 'real products' wording in the original reason is stronger 
 **Addendum:** Shay's five calls on open points (2026-11-09) are in issue 002, "Addendum 2026-11-09": README/resume wording, approved upload fallback, and the 2026-12-14 date governing only the C revisit.
 **Logged:** Shay approved in session, 2026-11-09; written directly (no inbox file).
 **By:** Shay
+
+### 2026-12-02 · revenue-intelligence-fabric: exact money in gold tables (DECIMAL)
+**Decision:** Money columns in gold tables (`fact_sales`, `fact_cancellations`) and the checks that reconcile them (`etl/11_check_gold.py`) use exact DECIMAL, not floating point.
+`price` and `line_amount` are stored with enough decimal places that no individual line is rounded. Only totals are rounded, to the penny, for comparison.
+**Why:** DuckDB adds DOUBLE values in parallel and in varying order. The unrounded gross changed in its last digits from run to run, with 4 different values over 8 runs (reviewer test, Issue 003). DECIMAL sums are exact and reproducible, so "matches exactly" is literally true.
+**Applies to:** Issue 003 (`projects/revenue-intelligence-fabric/docs/issues/003-gold-tables.md`, Decision 6) and any future gold or reconciliation work.
+**Logged:** Shay approved in session, 2026-12-02; written directly (no inbox file).
+**By:** Shay
