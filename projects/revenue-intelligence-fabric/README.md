@@ -17,11 +17,18 @@ The data moves through three layers, all stored in a local DuckDB database
 | Bronze | The raw records, loaded as-is | `etl/01_load_bronze.py` |
 | Silver | Cleaned sale lines (`silver_transactions`) | `etl/03_build_silver.py` |
 | Dimension tables | One row per customer (`dim_customer`) and one row per product (`dim_product`) | `etl/04_build_dim_customer.py`, `etl/05_build_dim_product.py` |
+| Gold tables | Sales lines (`fact_sales`), cancellation lines (`fact_cancellations`) and one row per day (`dim_date`), reconciled to the recorded totals | `etl/07_build_dim_date.py`, `etl/08_build_fact_sales.py`, `etl/09_add_dim_customer_minus2.py`, `etl/10_build_fact_cancellations.py`, checked by `etl/11_check_gold.py` |
 
-Each of the three build steps runs a SQL file: `etl/03_build_silver.py` runs
+Each build step runs a SQL file: `etl/03_build_silver.py` runs
 `sql/01_clean_transactions.sql`, `etl/04_build_dim_customer.py` runs
-`sql/02_dim_customer.sql`, and `etl/05_build_dim_product.py` runs
-`sql/03_dim_product.sql`. The Python then checks the result.
+`sql/02_dim_customer.sql`, `etl/05_build_dim_product.py` runs
+`sql/03_dim_product.sql`, and the gold steps run `sql/04` to `sql/07`. The Python
+then checks the result.
+
+Gold money (`price`, `line_amount`) is exact DECIMAL(18,3), not floating point.
+Every gold check and the reconciliation are in `docs/gold-reconciliation.md`.
+`etl/06_record_prebuild_counts.py` is a read-only pre-build count that records
+the order figures before the gold tables are built.
 
 Supporting work:
 
@@ -49,7 +56,6 @@ Supporting work:
 
 Nothing in this list exists yet. Do not rely on it.
 
-- Gold tables: `fact_sales`, `fact_cancellations`, `dim_date`.
 - Cohort retention (do customers who first bought in the same month keep buying?).
 - Purchase funnel.
 - Churn drivers (what is linked to customers going quiet).
@@ -123,6 +129,19 @@ Run each script from the project folder, in this order:
 4. `python etl/03_build_silver.py`
 5. `python etl/04_build_dim_customer.py`
 6. `python etl/05_build_dim_product.py`
+7. `python etl/06_record_prebuild_counts.py` (read-only; records the order counts and C-line figures before the gold build. Pre-build only. If the -2 row or any gold table (`dim_date`, `fact_sales`, `fact_cancellations`) already exists, it prints "post-build state; pre-build targets don't apply", exits with code 0, and writes no CSV. The previous `prebuild_counts.csv` is left as it is.)
+8. `python etl/07_build_dim_date.py` (builds `dim_date`)
+9. `python etl/08_build_fact_sales.py` (builds `fact_sales`; proves the DECIMAL scale is lossless first)
+10. `python etl/09_add_dim_customer_minus2.py` (appends the one -2 row to `dim_customer`; its own step)
+11. `python etl/10_build_fact_cancellations.py` (builds `fact_cancellations`; needs step 10 first)
+12. `python etl/11_check_gold.py` (all gold checks; read-only; stops on any FAIL)
+
+**Re-run warning.** If you re-run step 5 (`etl/04_build_dim_customer.py`), you must
+then re-run steps 10, 11 and 12 as well. `etl/04` replaces `dim_customer` and drops
+the -2 row. Without it, the 87 cancellation lines stop matching `dim_customer`.
+Step 10 (`etl/09`) puts the row back; step 12 (`etl/11`) fails loudly if it is missing. Step 7 then exits early (post-build state), which is expected and does not change the saved CSV.
+
+**Test copy (optional).** To rehearse steps 5 to 12 without touching the real database, copy `data/duckdb/revenue.duckdb`, drop the gold tables (`dim_date`, `fact_sales`, `fact_cancellations`) in the copy so that step 7 runs fully, then set the environment variable `REVENUE_DB_PATH` to the copy's path before running the steps. Unset it for the real run. The variable only changes the database path. Steps 7 and 12 still write their CSVs to `data/processed/results/`.
 
 The check scripts `analysis/01` to `analysis/05` can be run after step 6
 (`analysis/01` needs only the combined CSV from step 1).

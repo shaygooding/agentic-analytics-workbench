@@ -20,15 +20,27 @@ because the issue asks for exactly that.
 
 Run from the project folder: python etl/06_record_prebuild_counts.py
 Exit code is 1 if any figure is a MISMATCH (the CSV is still written first).
+
+Post-build guard (Issue 003, Decision 7b): if the -2 row or any gold table (dim_date,
+fact_sales, fact_cancellations) already exists, the script prints
+"post-build state; pre-build targets don't apply", exits 0, and writes no CSV, so the
+previous prebuild_counts.csv is left untouched. The script still runs fully on a pre-build
+database. Set REVENUE_DB_PATH to point at a copy for rebuild tests (see README).
 """
 import sys
+import os
 from pathlib import Path
 
 import duckdb
 import pandas as pd
 
+# Print £ and other non-ASCII text correctly on Windows consoles.
+sys.stdout.reconfigure(encoding="utf-8")
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = PROJECT_DIR / "data" / "duckdb" / "revenue.duckdb"
+# Database path. Default: the project database. REVENUE_DB_PATH (optional) points at a
+# copy, for rebuild tests only. Leave it unset for the real run.
+DB_PATH = Path(os.environ.get("REVENUE_DB_PATH", str(PROJECT_DIR / "data" / "duckdb" / "revenue.duckdb")))
 RESULTS_DIR = PROJECT_DIR / "data" / "processed" / "results"
 OUTPUT_PATH = RESULTS_DIR / "prebuild_counts.csv"
 
@@ -36,53 +48,53 @@ OUTPUT_PATH = RESULTS_DIR / "prebuild_counts.csv"
 # Each constant is copied from docs/issues/003-gold-tables.md (line numbers
 # given). The script recomputes every figure from the database.
 
-# Order counts. Lines 37 (note), 154-155 (table), 208-209 (analysis requirements).
+# Order counts. Issue 003 lines 39 (note), 188-189 (table), 244-245 (pre-build).
 EXPECTED_TOTAL_ORDERS = 39520
 EXPECTED_KNOWN_CUSTOMER_ORDERS = 36598
-# Invoices with no customer ID on any line, and the mix checks. Line 38.
+# Invoices with no customer ID on any line, and the mix checks. Issue 003 lines 40-41 and 246-247.
 EXPECTED_NO_ID_INVOICES = 2922
 EXPECTED_MIXED_INVOICES = 0
 EXPECTED_MULTI_ID_INVOICES = 0
-# Cross-check: SUM(dim_customer.order_count) over keys > 0. Lines 39-40, 233-234.
+# Cross-check: SUM(dim_customer.order_count) over keys > 0. Issue 003 lines 41-42 and 282-283.
 EXPECTED_SUM_ORDER_COUNT_KNOWN = 36598
 
-# dim_customer. Line 22 (5,854 after the -2 row) and line 96 (5,853 before it).
+# dim_customer. Issue 003 line 22 (5,854 after the -2 row) and line 120 (5,853 before it).
 EXPECTED_DIM_CUSTOMER_ROWS = 5853
 EXPECTED_DIM_CUSTOMER_MINUS2_ROWS = 0  # the -2 row is added later by etl/09; none yet
 
-# Known customers (distinct customer_id on valid sale lines). Line 153.
+# Known customers (distinct customer_id on valid sale lines). Issue 003 line 187.
 EXPECTED_KNOWN_CUSTOMERS = 5852
 
-# Line counts. Line 148 (valid sale lines), 149 (product C lines), 166 (all C lines).
+# Line counts. Issue 003 lines 182 (valid sale), 183 (product C), 200 (all C).
 EXPECTED_VALID_SALE_LINES = 1003343
 EXPECTED_PRODUCT_CANCEL_LINES = 17914
 EXPECTED_ALL_C_LINES = 19104
 
-# Non-product C lines. Lines 16, 167 (count and £).
+# Non-product C lines. Issue 003 lines 16, 200-201 (count and £).
 EXPECTED_NONPRODUCT_C_LINES = 1190
 EXPECTED_NONPRODUCT_C_AMOUNT = 746371.78
 
-# Top 3 non-product C codes by £. Lines 167-168.
+# Top 3 non-product C codes by £. Issue 003 lines 201-202.
 EXPECTED_TOP_NONPRODUCT_CODES = [
     ("M", 423299.71),
     ("AMAZONFEE", 241988.30),
     ("BANK CHARGES", 36001.49),
 ]
 
-# Customer keys on product cancellation lines. Lines 20-22 and 179.
+# Customer keys on product cancellation lines. Issue 003 lines 20-22 and 213.
 EXPECTED_CANCEL_LINES_NULL_ID = 328
 EXPECTED_CANCEL_LINES_NOT_IN_DIM = 87
 EXPECTED_CANCEL_IDS_NOT_IN_DIM = 23
-# Line 183: the 328 + 87 lines together.
+# Issue 003 line 219: the 328 + 87 lines together.
 EXPECTED_CANCEL_LINES_COMBINED = 415
 EXPECTED_CANCEL_AMOUNT_COMBINED = 7878.67
 
-# Revenue to the penny. Lines 150-152 (silver-reconciliation.md:95-97).
+# Revenue to the penny. Issue 003 lines 184-186 (table), 378-379 (acceptance).
 EXPECTED_GROSS_REVENUE = 19644510.34
 EXPECTED_CANCELLED_REVENUE = 716425.97
 EXPECTED_NET_REVENUE = 18928084.37
 
-# Date window and day count. Lines 134-135.
+# Date window and day count. Issue 003 lines 159-160.
 EXPECTED_FIRST_DATE = "2009-12-01"
 EXPECTED_LAST_DATE = "2011-12-09"
 EXPECTED_DAYS_IN_WINDOW = 739
@@ -90,6 +102,28 @@ EXPECTED_DAYS_IN_WINDOW = 739
 # --- Connect read-only ---
 # read_only=True means DuckDB refuses any write. This script only SELECTs.
 con = duckdb.connect(str(DB_PATH), read_only=True)
+
+# --- Post-build guard (Issue 003, Decision 7b) ---
+# The pre-build targets only hold before the gold build. If the -2 row or any gold table
+# already exists, the database is past the pre-build state. Say so, exit 0, and write no CSV,
+# so the previous prebuild_counts.csv is left as it is.
+gold_table_names_present = [row[0] for row in con.execute("""
+    SELECT table_name
+    FROM information_schema.tables
+    WHERE table_schema = 'main'
+      AND table_name IN ('dim_date', 'fact_sales', 'fact_cancellations')
+    ORDER BY table_name
+""").fetchall()]
+minus2_rows_present = con.execute(
+    "SELECT COUNT(*) FROM dim_customer WHERE customer_key = -2"
+).fetchone()[0]
+if minus2_rows_present > 0 or gold_table_names_present:
+    print("post-build state; pre-build targets don't apply")
+    print(f"  -2 rows in dim_customer: {minus2_rows_present}")
+    print(f"  gold tables present: {', '.join(gold_table_names_present) or 'none'}")
+    print("  No CSV written. The previous prebuild_counts.csv is left untouched.")
+    con.close()
+    sys.exit(0)
 
 
 def scalar(sql):
