@@ -259,3 +259,54 @@ Light review for Shay: `report.qmd` / `report.docx`, both charts, and the diffs 
 | README "0.75in margins, 10pt" | report.docx XML; PDF spans | checked | ❌ Contradicted (M2) |
 | Charts at 6.5 x 3.9 in, 300 dpi (QA_LOG) | fig1 PNG metadata | 1950 x 1170 px, 300 dpi | ✅ Verified |
 | Commit-3 message | scratchpad `commit3_msg.txt` vs `git diff --stat` | each line checked | ✅ Verified |
+
+## Table restyle check (2026-12-02)
+
+Light check (reviewer, for Shay). Scope: Table 1 restyle and the rebuilt Findings section, numbers against saved results, the Word PDF layout, and a diff read of the report-standards skill, the new decisions entry and the new skill template. No analysis was re-run.
+
+**Verdict: Ready to commit.** No must-fix items. Four should-fix items, all about the new skill rules and the worked example not fully agreeing. They do not touch any number.
+
+### Must fix
+- None.
+
+### Should fix
+- **S1. CI format: the rule and the worked example differ.** SKILL.md ("Report defaults", Tables) gives the example `12.3% [10.9, 13.8]`: square brackets with a comma. Table 1 shows `35 mo (32–38)`: round brackets with a dash. The table note calls them "brackets", which is fine in British usage. But the skill names `report.qmd` as its worked example, so later writers get two styles. Shay should pick one. Then either the skill example or Table 1 changes to match. Owner: scribe (skill) or writer (table).
+- **S2. The table note does not meet the new table-note rule.** The skill says the note under a table gives the denominator, the date window and how missing data was treated. Table 1's note covers none of the three directly. The Customers column gives the denominators. "No snapshot date" and censoring appear only in Limitations and Approach. Suggested addition, about one line: "Out of all customers in each row; no snapshot date; current customers counted up to their tenure (censored)." Check that page 1 still fits. Owner: writer.
+- **S3. Table text is 10 pt, but the rule says "never shrink text".** The new `Table` style in reference.docx sets `w:sz=20` (10 pt). The PDF confirms that all Table 1 text is Calibri 9.96 pt, while body text stays 11 pt. This seems to be Shay's own choice in the style, and body text does meet the rule. But the skill and the decisions entry say nothing about table text size. Shay decides: either record "table text 10 pt" as an allowed default, or set it to 11 pt. Owner: scribe (record) or Shay (template).
+- **S4. "Keep out of the report: data sources" conflicts with the worked example.** The worked example ends with a data credit line ("Data: IBM Sample Datasets, via Kaggle ..."), and each figure caption names `km_curves.csv`. Neither breaks a CLAUDE.md honesty or privacy rule. Giving the data source supports honesty. But the skill wording would tell a future writer to remove the credit line. Suggest: "a one-line data credit is allowed; file names and method details go in the README." Owner: scribe.
+
+### Nice to have
+- "Same decimal places in every number in the table" literally conflicts with whole-month medians (35, 32–38) and with integer customer counts. Reword it to "same decimal places within each kind of number". Owner: scribe.
+- The table's right rule ends about 5 pt past the 1-inch right margin (cell padding). It looks fine. No action needed unless Shay wants it flush.
+
+### Numbers (question 1)
+- **91.7% is correct.** One year at 48 months is stored as 0.9165 (`km_summary.csv`, `surv_48m`), which is exactly 91.65%. Rounded half up, that gives 91.7%. The full-precision value in `km_curves.csv` (One year, timeline 48) is 0.9165468..., which also gives 91.7% under any rounding rule. So 91.7% is right both ways. The earlier 91.6% came from binary float formatting: `'%.1f' % (0.9165*100)` gives 91.6, because 91.65 is stored as 91.6499.... **My earlier polish check passed 91.6% in error.** That value is in the already-committed 7de5302. This change corrects it.
+- **Other cells:** I checked all 28 survival cells three ways: Decimal half-up from the stored 4-decimal value, float `%.1f`, and half-up from the full-precision `km_curves.csv` value. All 28 agree, except the One year 48-month cell above. One other stored value is an exact tie: Fiber optic 48 months, 0.5805. Both methods give 58.1% here, and the full-precision value is 0.58055, which also gives 58.1%. No other cell is affected.
+
+### Layout (question 2)
+- I rendered `report_render_v4.pdf` (2 Letter pages) to images and looked at both pages. Page 1 runs from the title through the data credit. Page 2 shows Figures 1 and 2 with captions, and the footer shows page numbers.
+- Table 1 matches the request. It has grey top and bottom rules (7F7F7F, sz 8) and no vertical lines (`insideV` nil). The header is bold on a light fill (F2F2F2). Row lines are light (E3E3E3). Numbers are right-aligned. The "Contract" and "Internet service" label rows are italic. The All customers row is bold. No cell wraps. "Median tenure" and "No internet service" each fit on one line.
+- Body text is Calibri 11 pt. Text starts at x = 72 pt and the page is 612 x 792 pt, so margins are 1 inch.
+
+### Diff glance (question 3)
+- SKILL.md: the new "Report defaults" match the list in the decisions entry: page, title, structure, keep-out list, byline, table rules, p-values, charts and template path. Nothing weakens the CLAUDE.md honesty rules. Caveats are still required, "associated with" is unchanged, and the keep-out list moves notes to the README rather than dropping them. On privacy, the no-names rule narrows to "people in the data" and allows the author byline. That is consistent with CLAUDE.md, and the decisions entry records it as Shay's call. See S1 to S4 for wording gaps.
+- team/decisions.md: the new entry has Decision, Why, Source, Status and By, as in earlier entries. It cites files and sections, with no line numbers.
+- `.claude/skills/report-standards/reference.docx` (untracked) is byte-identical to `demos/telco-churn/report/reference.docx` (MD5 d33d04c5964b4421bbb86605a2dae453 for both).
+- report.docx text matches report.qmd paragraph by paragraph and cell by cell.
+
+### R1 trace table (this pass)
+| Item | Source | How checked | Rating |
+|---|---|---|---|
+| 7,043 customers; 1,869 churned | km_summary.csv All customers `n`, `events` | compared | ✅ Verified |
+| Customers column (7,043; 3,875; 1,473; 1,695; 3,096; 2,421; 1,526) | km_summary.csv `n` | compared | ✅ Verified |
+| All 28 survival cells, one decimal | km_summary.csv `surv_12m/24m/48m/60m` | Decimal half-up; float; full precision km_curves.csv | ✅ Verified |
+| One year 48 mo = 91.7% (was 91.6%) | km_summary.csv 0.9165; km_curves.csv 0.91655 | as above | ✅ Verified |
+| Exec summary 29.7 / 83.2 / 98.6; 51.8 / 76.1 | km_summary.csv `surv_60m` | compared | ✅ Verified |
+| Medians 35 mo (32–38), 65 mo (60–67); others "Not reached" | km_summary.csv `median_tenure_months`, `median_ci_*` | compared | ✅ Verified |
+| "Not reached ... by 72 months" | km_summary.csv `max_tenure` = 72 | compared | ✅ Verified |
+| Log-rank 2,353 and 520; "p < 0.001" for both | logrank_tests.csv 2352.87 / 520.12; p 0.0 / 1.14e-113 | compared | ✅ Verified |
+| TRACE.md rows match the new report text, including the 91.7% note | TRACE.md vs report.qmd | read | ✅ Verified |
+| report.docx = report.qmd text | word/document.xml | extracted and compared | ✅ Verified |
+| Body 11 pt, 1 in margins, table 10 pt | report_render_v4.pdf spans; reference.docx styles.xml | measured | ✅ Verified (S3 for 10 pt) |
+| Skill template identical to the demo copy | MD5 | computed | ✅ Verified |
+| Commit-4 message | scratchpad `commit4_msg.txt` vs `git status` | each line checked | ✅ Verified |

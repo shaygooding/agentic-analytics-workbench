@@ -14,38 +14,74 @@ The report is a **presentation step, not an analysis step.**
   QA-passed charts in `figures/`, and statements in `RESULTS.md`.
 - Never load raw data, recompute numbers, rerun notebooks, or regenerate
   charts while writing. Problems go back to the owner.
-- In the method notes, list the exact files used.
+- In the README's method notes, list the exact files used.
 
-## Structure (default order)
+## Report defaults (apply to every report)
 
-1. **Executive summary** — the decision-relevant answer in 3–5 sentences,
-   plus recommended actions.
-2. **Approach** — what we did, in plain words.
-3. **Assumptions and limits** — what could make this wrong; what the data
-   can't tell us.
-4. **Findings** — one section per finding: headline sentence, chart, two to
-   four sentences of explanation with the denominator, group, and date window.
-5. **Appendix** — data sources, definitions, method details, file list.
-
-Keep it short. Detail goes in the appendix, not the main story.
+- **Page:** US Letter, 1-inch margins, body text 11 pt minimum. If it does
+  not fit, cut words, not facts. Never shrink text or margins.
+- **Title:** states the finding, not the topic ("Churn" alone is a topic).
+- **Structure (default order):**
+  1. **Executive summary** — 3 to 5 sentences. Put the key numbers in the
+     first 3 sentences, then the recommended actions.
+  2. **Approach** — what we did, in plain words.
+  3. **Findings** — one subsection per finding. Open with a bold one-line
+     takeaway, then the numbers (denominator, group, date window), then the
+     chart.
+  4. **Limitations** — 3 bullets at most: what could make this wrong and what
+     the data can't tell us.
+  5. **What's next** — next steps and open questions.
+- **Keep out of the report:** method details, file lists, software output,
+  licence status, and trace files. These go in the README. A one-line data
+  credit (source name and link) stays in the report.
+- **Byline:** an author byline is allowed.
+- **Tables:**
+  - Numbered caption ("Table N") above the table.
+  - Group size (n) in its own column.
+  - Label rows for groups; bold the total row.
+  - Numbers right-aligned, text left-aligned.
+  - Same decimal places within each kind of number (e.g. every % to one
+    decimal; counts and whole-month medians as whole numbers).
+  - Confidence intervals (CIs) in round brackets with an en dash, next to
+    the estimate, e.g. "35 mo (32–38)" or "12.3% (10.9–13.8)".
+  - A short note under the table: denominator, date window, and how missing
+    data was treated.
+- **P-values:** below 0.001 show as "p < 0.001".
+- **Charts:** same font as the report body, saved at the size they are shown,
+  numbered "Figure N" in the caption, with alt text (a one-sentence
+  description for screen readers). Only `viz` makes final charts.
 
 ## Format
 
 - Source: Quarto markdown (`report/report.qmd`), which renders to Word
   (`format: docx`), PDF, HTML, or PowerPoint (`format: pptx`).
   <!-- EDIT ME: default output format for clients -->
-- Give every figure alt text (a one-sentence description for screen readers).
+- Word reports use the reference document in this skill folder,
+  `.claude/skills/report-standards/reference.docx`. Set the path relative to
+  the `.qmd` file. From a project's `report/` folder:
+
+  ```yaml
+  format:
+    docx:
+      reference-doc: ../../../.claude/skills/report-standards/reference.docx
+  ```
+
 - Render with: `quarto render report/report.qmd --to docx`
+- Worked example: `demos/telco-churn/report/report.qmd`.
 
 ## Final-file checks (after rendering)
 
 Open the actual output file, not just the source:
-- [ ] Headings follow the structure above
-- [ ] Every figure appears, is readable at real size, and has a caption
-- [ ] Tables fit the page; no awkward page or slide breaks
+- [ ] Letter, 1-inch margins, body text 11 pt or larger
+- [ ] Headings follow the structure above; title states the finding
+- [ ] Every figure appears, is numbered "Figure N", is readable at the size
+      shown, and has a caption
+- [ ] Every table is numbered, follows the table rules, and fits the page
+- [ ] No awkward page or slide breaks
 - [ ] Numbers match `RESULTS.md`
-- [ ] Caveats from the analysts are present
-- [ ] No personal data (names, emails) anywhere
+- [ ] Caveats from the analysts are present; Limitations has 3 bullets or fewer
+- [ ] No names of people in the data (customers, staff, etc.) anywhere; the
+      author byline is fine
 
 ## Windows tip
 

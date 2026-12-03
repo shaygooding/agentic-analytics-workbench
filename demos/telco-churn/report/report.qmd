@@ -7,37 +7,39 @@ format:
 ---
 
 ## Executive summary
-Of 7,043 customers, 1,869 churned (left). At 12 months, 70.3% of month-to-month customers were still with the company, versus 99.1% on one-year and 100.0% on two-year contracts. At 60 months the shares were 29.7%, 83.2% and 98.6%; by internet service, 51.8% for fiber optic, 76.1% for DSL and 90.5% for no internet. Shorter stays are associated with month-to-month and fiber optic service, not shown to be caused by them.
+Of 7,043 customers, 1,869 churned. At 60 months, 29.7% of month-to-month customers remained, versus 83.2% on one-year and 98.6% on two-year contracts; fiber optic was 51.8%, versus 76.1% for DSL. Shorter stays are associated with month-to-month and fiber optic service; this does not show cause.
 
 ## Approach
-Time is tenure in months. The event is Churn = "Yes". Current customers (Churn = "No") are counted up to their tenure, then dropped (censoring). Kaplan-Meier survival analysis estimates the share still staying at each month. Results are descriptive only; do not use them to decide who gets offers or service.
+Time is tenure in months; the event is Churn = "Yes". Current customers (Churn = "No") count up to their tenure, then drop out (censoring). Kaplan-Meier survival analysis estimates the share still staying each month. Descriptive only: not for deciding who gets offers or service.
 
 ## Findings
-| Group (customers) | 12 months | 24 months | 48 months | 60 months | Median tenure |
-|---|---|---|---|---|---|
-| All customers (7,043) | 84.3% | 78.9% | 70.9% | 66.4% | not reached |
-| **Contract** | | | | | |
-| Month-to-month (3,875) | 70.3% | 58.6% | 39.7% | 29.7% | 35 months |
-| One year (1,473) | 99.1% | 97.8% | 91.6% | 83.2% | not reached |
-| Two year (1,695) | 100.0% | 100.0% | 99.6% | 98.6% | not reached |
-| **Internet service** | | | | | |
-| DSL (2,421) | 86.8% | 83.1% | 78.5% | 76.1% | not reached |
-| Fiber optic (3,096) | 78.4% | 70.2% | 58.1% | 51.8% | 65 months |
-| No internet (1,526) | 93.5% | 92.6% | 91.8% | 90.5% | not reached |
+**Contract type shows the largest gap.** Half of month-to-month customers left by 35 months; log-rank statistic (do curves differ?) 2,353.
 
-: {tbl-colwidths="[28,13,13,13,13,20]"}
+**Fiber optic customers leave sooner than DSL customers.** Median 65 months; log-rank statistic 520, so contract is the stronger sign.
 
-Share still with the company by months of tenure. Median 95% confidence intervals: month-to-month 32–38 months, fiber optic 60–67. "Not reached": fewer than half left by month 72, the longest tenure.
+: Table 1. Share of customers still with the company, by months as a customer {tbl-colwidths="[23,12,11,11,11,11,21]"}
 
-A log-rank test (do the curves differ?) finds the gaps unlikely to be chance: Contract, chi-square 2,353, p < 0.001; Internet service, chi-square 520, p < 0.001. Contract's larger value is why we call it the stronger sign. See Figures 1 and 2.
+| Group                  | Customers |  12 mo |  24 mo |  48 mo |  60 mo | Median tenure        |
+|:-----------------------|----------:|-------:|-------:|-------:|-------:|:---------------------|
+| **All customers**      | **7,043** | **84.3%** | **78.9%** | **70.9%** | **66.4%** | **Not reached** |
+| *Contract*             |           |        |        |        |        |                      |
+| Month-to-month         |     3,875 |  70.3% |  58.6% |  39.7% |  29.7% | 35 mo (32–38)        |
+| One year               |     1,473 |  99.1% |  97.8% |  91.7% |  83.2% | Not reached          |
+| Two year               |     1,695 | 100.0% | 100.0% |  99.6% |  98.6% | Not reached          |
+| *Internet service*     |           |        |        |        |        |                      |
+| Fiber optic            |     3,096 |  78.4% |  70.2% |  58.1% |  51.8% | 65 mo (60–67)        |
+| DSL                    |     2,421 |  86.8% |  83.1% |  78.5% |  76.1% | Not reached          |
+| No internet service    |     1,526 |  93.5% |  92.6% |  91.8% |  90.5% | Not reached          |
+
+*Kaplan-Meier estimates. Median tenure: 95% confidence interval (uncertainty range) in brackets; "Not reached": fewer than half left by 72 months. Log-rank: contract p < 0.001; internet service p < 0.001.*
 
 ## Limitations
-- **Missing early leavers (left truncation).** Churn = "Yes" covers only customers who left in the last month, so survival levels are likely upper bounds (size unknown, possibly large). No snapshot date; few customers past 60 months.
-- **Current contract only.** Contract is today's, not the one at signup, so groups may be partly defined by having stayed. The gap changes over time, so log-rank is not one fixed effect size.
-- **One factor at a time.** Contract and internet service overlap, so neither stands alone.
+- **Missing early leavers (left truncation).** Churn = "Yes" covers only last month's leavers, so survival levels are likely upper bounds. No snapshot date; thin data past 60 months.
+- **Current contract only.** Contract is today's, not at signup, so groups may be partly defined by having stayed. The gap changes over time, so log-rank is not one fixed effect.
+- **One factor at a time.** Contract and internet service overlap.
 
 ## What's next
-A Cox model (adjusts groups for each other) could test both factors together; it would still show association only.
+A Cox model (adjusts each factor for the other) could test both together, still showing association only.
 
 *Data: IBM Sample Datasets, via Kaggle (kaggle.com/datasets/blastchar/telco-customer-churn).*
 

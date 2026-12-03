@@ -80,3 +80,20 @@ Note 2026-11-09: the 'real products' wording in the original reason is stronger 
 **Source:** telco-churn demo, issue #6; rai 🔴 finding; data-intake proposal `data-intake-profiler-no-id-examples` (inbox file merged and removed).
 **Status:** Approved 2026-12-02. Skill changed 2026-12-02 (`.claude/skills/data-profiler/scripts/profile_data.py` and `SKILL.md`). Tested on telco-churn: no `[0-9]{4}-[A-Z]{5}` values in the output; `TotalCharges` shows 11 missing.
 **By:** Shay
+
+### 2026-12-02 · Report defaults and the Word reference template
+**Decision:** Every report follows these defaults (full rules in `.claude/skills/report-standards/SKILL.md`, "Report defaults"):
+- Letter page, 1-inch margins, body text 11 pt minimum. Cut words, never shrink text or margins.
+- Finding-first title. Structure: Executive summary (key numbers in the first 3 sentences), Approach, Findings (bold one-line takeaway, then numbers), Limitations (3 bullets at most), What's next.
+- Method details, software output, licence status, and trace files go in the README, not the report.
+- Tables: numbered caption, group size in its own column, label rows, bold total row, numbers right-aligned and text left-aligned, same decimals throughout, CIs in brackets, short note below.
+- P-values below 0.001 show as "p < 0.001".
+- Charts: same font as the report, saved at the size shown, numbered "Figure N".
+- No-names rule narrowed: no names of people in the data. An author byline is allowed.
+- Word reports render with `.claude/skills/report-standards/reference.docx` via `format: docx: reference-doc:`.
+- Worked example: `demos/telco-churn/report/report.qmd`.
+
+**Why:** Shay's polish requests on the telco-churn Word report made these the standard, so later reports do not need to be redone by hand.
+**Source:** telco-churn demo, issue #6, Shay's polish requests (commit 7de5302); new template `.claude/skills/report-standards/reference.docx`.
+**Status:** Approved 2026-12-02. Skill updated 2026-12-02 (`.claude/skills/report-standards/SKILL.md`).
+**By:** Shay
