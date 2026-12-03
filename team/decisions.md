@@ -107,3 +107,9 @@ In both settings: define a term only if the reader wouldn't know it, in a normal
 **Source:** issue #9.
 **Status:** Approved 2026-12-02. Applied in `report-standards`, `visualization-standards`, `kaplan-meier-survival`, `issue-scoping`, `writer.md` and `CLAUDE.md`; worked example `demos/telco-churn/report/report.qmd`.
 **By:** Shay
+
+### 2026-12-03 · `git` agent moves to Haiku
+**Decision:** The `git` agent runs on Haiku (was Sonnet). This updates the 2026-11-02 model-tier entry for `git` only.
+**Why:** Shay's request, per the 2026-11-02 plan to revisit tiers after the first few projects.
+**Status:** Applied in `.claude/agents/git.md` and the team tables in `CLAUDE.md` and `README.md`.
+**By:** Shay

@@ -25,7 +25,7 @@ licensed for redistribution.
 | writer | sonnet | Reports and slides from approved artifacts |
 | reviewer | opus | Fact-checking, method audit, devil's advocate |
 | rai | sonnet | Privacy, fairness, secrets, misleading content |
-| git | sonnet | Careful Git help; never acts without permission |
+| git | haiku | Careful Git help; never acts without permission |
 | scribe | haiku | Team memory: decisions, wisdom, learned preferences |
 
 Agents only run when a task needs them. Change any `model:` line to adjust
