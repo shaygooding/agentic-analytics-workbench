@@ -92,6 +92,12 @@ In both settings:
   ```
 
 - Render with: `quarto render report/report.qmd --to docx`
+- After the final Word render passes its checks, export `report.pdf` from
+  `report.docx` with the shared Word helper and commit both, so the report
+  reads on GitHub. From the repo root:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File shared/word_helper.ps1 -DocxPath <project>/report/report.docx -PdfPath <project>/report/report.pdf`
+  The helper prints the page count and closes the Word it started. If it
+  cannot confirm that Word closed, it says so and exits with code 2.
 - Worked example: `demos/telco-churn/report/report.qmd`.
 
 ## Final-file checks (after rendering)
@@ -109,6 +115,8 @@ Open the actual output file, not just the source:
 - [ ] Every table is numbered, follows the table rules, and fits the page
 - [ ] No awkward page or slide breaks
 - [ ] Numbers match `RESULTS.md`
+- [ ] `report.pdf` exported from the final `report.docx` with
+      `shared/word_helper.ps1`, and both committed
 - [ ] Caveats from the analysts are present; Limitations has 3 bullets or fewer
 - [ ] No names of people in the data (customers, staff, etc.) anywhere; the
       author byline is fine

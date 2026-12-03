@@ -113,3 +113,9 @@ In both settings: define a term only if the reader wouldn't know it, in a normal
 **Why:** Shay's request, per the 2026-11-02 plan to revisit tiers after the first few projects.
 **Status:** Applied in `.claude/agents/git.md` and the team tables in `CLAUDE.md` and `README.md`.
 **By:** Shay
+
+### 2026-12-03 · Word helper is PowerShell
+**Decision:** `shared/word_helper.ps1` is written in PowerShell, an exception to the plain-Python rule for repeatable steps (`CLAUDE.md` §4).
+**Why:** It drives Word through Windows COM, which PowerShell handles directly with no extra packages.
+**Source:** issue #16.
+**By:** Shay
