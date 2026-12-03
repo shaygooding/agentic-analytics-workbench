@@ -345,3 +345,79 @@ Light check, reviewer. Scope: the shortened Table 1 note and Limitations bullet 
 | One year 48 mo full precision = 0.91655 (SKILL.md, wisdom.md, TRACE.md) | km_curves.csv: 0.9165468041589897 | read | ❌ Contradicted |
 | 91.6% came from float formatting of the tie 91.65 | Python: 0.9165*100 = 91.64999999999999, round(...,1) = 91.6 | re-run | ✅ Verified |
 | Rounding once from full precision gives 91.7% | round(91.65468..., 1) = 91.7 | re-run | ✅ Verified |
+
+## Issue #9 review (2026-12-02)
+
+Full review, reviewer. Scope: the reader-setting standard (report-standards, visualization-standards, kaplan-meier-survival, issue-scoping, writer.md, CLAUDE.md section 7, team/decisions.md), the new `effect_sizes.csv` (scripts/02_km_survival.py, RESULTS_NOTES.md), chart text (scripts/03_charts.py, fig1, fig2, QA_LOG.md), and the report (report.qmd, TRACE.md, reference.docx). Reviewed render: `report/report_new.docx` and its Word PDF export `report_render_v6.pdf` (scratchpad), both from the current report.qmd.
+
+**Verdict: Not ready to commit.** Four ❌ items. The analysis is sound and fully reproduced; the blockers are a stale deliverable, one chart gloss, one wrong recommendation, and one regressed trace value.
+
+### Must fix
+- **❌ M1. The tracked `report/report.docx` is stale.** It was written at 20:58, before the last report.qmd edit (21:13). Its text differs from report.qmd (e.g. its executive summary still says "contract type shows the largest tenure gap ... These differences are associated with group membership, not shown to be causal ..."). Only `report_new.docx` matches report.qmd. Committing now would ship a report that nobody reviewed. Fix: Shay closes Word, writer re-renders `report.docx` from report.qmd (after M2 and M3), and confirms page 1 still ends at the data credit. Owner: writer.
+- **❌ M2. Bracketed gloss on both charts.** The shaded-tail label reads "Sparse tail (small number at risk)" (scripts/03_charts.py, thin-tail label; visible in fig1 and fig2). That is a bracketed plain-language explanation, which the standard rules out. Suggest "Sparse tail" or "n at risk < 130" style wording from the data. Re-run chart-vision-qa and update QA_LOG.md. Owner: viz.
+- **❌ M3. "What's next" is narrower than its source and, as written, would not work.** report.qmd says "Cox model with both factors, stratified given non-proportional hazards". RESULTS_NOTES.md (Next steps) says the model "needs time-varying effects or stratification". Stratifying on a factor removes its coefficient, so a Cox model stratified on both factors estimates neither. Suggest: "Cox model with both factors, allowing time-varying effects for non-proportional hazards; association only." Owner: writer (statistician to confirm wording).
+- **❌ M4. TRACE.md quotes the wrong full-precision value again.** The intro says One year at 48 months "is 0.91655". The stored value is 0.9165468 (km_curves.csv, One year, timeline 48), which the Note check (M1, S1) already corrected to 0.916547 in SKILL.md. Owner: writer.
+
+### Should fix
+- **S1. RMST differences have no CI and the report does not say so.** Findings give 35.2 and 19.4 months with no interval, while the KM skill checklist asks for 95% intervals. The statistician's reason holds (see checks), but the gap should be stated or closed. For reference only, the Klein and Moeschberger analytic variance gives 35.2 (34.1–36.4) and 19.4 (18.0–20.9) in my scratchpad check (`verify_effects.py`); this is not a reviewed result. Owner: statistician decides; writer states "no CI" or uses the new CI.
+- **S2. The shared template still centres the title.** `.claude/skills/report-standards/reference.docx` has Title `w:jc="center"`; the demo copy is `left`. The skill now says "left-aligned" and points new reports at the shared template, so the next report will break the rule. Copy the demo Title style into the shared template. Owner: writer.
+- **S3. Two plain-language phrasings remain in a technical deliverable.** Table 1 caption "Share of customers still with the company, by months as a customer" (charts say "Survival (%)", "Tenure (months)"); chart footer "survival likely overstated (left truncation)" puts the term in brackets after the plain phrase. Suggest "Table 1. Kaplan-Meier survival by tenure" and "Left truncation: survival likely overstated." Owners: writer (caption), viz (footer).
+- **S4. Effect-size caveats not carried into the report.** RESULTS_NOTES.md (Effect sizes, Caveats 1 and 3): the contrast is the extreme pair chosen from the data, and non-overlapping CIs are an informal comparison, not a test of the difference between factors. Also, the internet-service contrast uses "No internet service", i.e. customers without the product; fiber optic vs DSL is 24.3 points at 60 months (76.14 − 51.82, km_curves.csv). The ranking still holds on every contrast, so this is a caveat, not an error. One short Limitations clause would do. Owner: writer.
+- **S5. "Largest" with two factors.** Title, executive summary and Finding 1 say "largest"; only two factors are compared, so "larger" is accurate. "Tenure gap" is also less precise than "survival gap" for this reader setting. Owner: writer. Advisory.
+
+### Nice to have
+- N1. Table 1 note says "95% CIs in brackets"; the table uses parentheses. Owner: writer.
+- N2. Fig 2 title contrasts fiber optic with DSL; the report's effect size contrasts no internet with fiber optic. Not wrong, but the two read differently. Owner: viz.
+- N3. Chart titles take 60-month survival from `km_summary.csv` (4 decimals), not full precision. No displayed value changes (30, 83, 99, 52, 76, 90 either way), but it does not follow the round-once rule. Owner: viz.
+- N4. RESULTS_NOTES.md says the lifelines SD overstates the SE "by roughly a factor of √n". For Month-to-month the ratio is 26.8 / 0.56 = 48, against √3,875 = 62 (censoring). "By a factor of about 50" is exact. Owner: statistician.
+- N5. QA_LOG.md (issue 9 entry) says "Report not re-rendered"; TRACE.md says "At-risk counts are not in the report" although the embedded charts show them. Owner: viz, writer.
+- N6. The inbox proposal (statistician-rank-by-effect-size.md) largely repeats the new decisions.md entry. scribe should merge only the lifelines RMST-variance note, once Shay approves. Owner: scribe.
+
+### Checks
+- **Re-run.** Ran the HEAD version of 02_km_survival.py, then the new one, then 03_charts.py (PYTHONIOENCODING=utf-8). All 8 results CSVs and both PNGs are byte-identical to the files under review (MD5). The 7 earlier tables are identical between the old and new script. Step 6c checks pass; the same extreme pair holds at every measure.
+- **Independent recompute** (`verify_effects.py`, scratchpad; KM and Greenwood written in numpy from the raw CSV, no lifelines): every value in all 10 rows of `effect_sizes.csv` (survival, differences, CIs, at-risk, RMST) matches to at least 1e-8.
+- **lifelines RMST variance claim.** `restricted_mean_survival_time(..., return_variance=True)` returns 718.60 for Month-to-month. Var[min(T, 72)] computed directly from the KM step function is 718.51 (difference from quad integration; 1 IntegrationWarning). The analytic sampling SE of the RMST estimate is 0.56 months. The statistician is right: the lifelines value is the variance of the restricted lifetime, not of the estimator.
+- **No glosses (item 3).** Report body: none found. "restricted mean survival time (RMST)" is an abbreviation, not a gloss. Charts: M2 and S3.
+- **Association only (item 4).** Report: "These are associations only, not a basis for offers or service decisions." Charts: "Descriptive only." No causal verbs found. Ranking rests on effect sizes; χ² appears only after the comparison in each finding and in chart subtitles. ✅
+- **Layout (item 5).** report_render_v6.pdf: 2 pages; page 1 runs from the title to the data credit; title short, left-aligned (reference.docx Title `jc=left`) and finding-first; each finding opens with a bold takeaway followed by the numbers. ✅ (for the reviewed render; see M1)
+- **Public wording (item 6).** Issue #9 body, report-standards, visualization-standards, kaplan-meier-survival, issue-scoping, writer.md, CLAUDE.md section 7 and the new decisions.md entry describe only the two reader settings. None quotes or describes earlier wording. ✅ Residual "plain-English" in modeler.md (Output), statistician.md and CLAUDE.md section 5 refers to internal notes and code comments, not deliverables; out of scope.
+- **decisions.md status** "Approved 2026-12-02 ... By: Shay": ⚠️ Unverified from the repo; the issue is authored by Shay.
+
+### R1 trace table
+| Number or claim | Where shown | Source | How checked | Rating |
+|---|---|---|---|---|
+| 7,043 customers; 1,869 churned | Exec summary | km_summary.csv All customers `n`, `events`; raw CSV | read; recount from raw | ✅ Verified |
+| 98.6% two year, 29.7% month-to-month at 60 mo | Exec summary; Table 1 | effect_sizes.csv Contract 60 `value_high` 98.620, `value_low` 29.716 | recomputed from raw | ✅ Verified |
+| Difference 68.9 points, 95% CI 66.0–71.8 | Exec summary; Finding 1 | effect_sizes.csv Contract 60: 68.904, 66.021, 71.788 | recomputed (Greenwood, Wald) | ✅ Verified |
+| 38.7 points (35.8–41.5) | Exec summary; Finding 2 | effect_sizes.csv InternetService 60: 38.663, 35.824, 41.502 | recomputed | ✅ Verified |
+| RMST difference 35.2 months | Finding 1 | effect_sizes.csv Contract RMST 35.242 (71.540 − 36.298) | recomputed as monthly KM sum | ✅ Verified |
+| RMST difference 19.4 months | Finding 2 | effect_sizes.csv InternetService RMST 19.420 (66.460 − 47.040) | recomputed | ✅ Verified |
+| Log-rank χ² = 2,353 and 520, p < 0.001 | Findings; fig1, fig2 subtitles | logrank_tests.csv 2352.87, 520.12; p 0.0, 1.14e-113 | read | ✅ Verified |
+| Contract ranked above internet service | Title; Findings | effect_sizes.csv: larger at every month and RMST; CIs disjoint | recomputed | ✅ Verified |
+| Table 1 customers 3,875 / 1,473 / 1,695 / 3,096 / 2,421 / 1,526 | Table 1; chart legends | km_summary.csv `n` | read; sums to 7,043 per factor | ✅ Verified |
+| Table 1 survival cells (28 cells) | Table 1 | km_curves.csv `survival` at 12/24/48/60 | each rounded once and compared | ✅ Verified |
+| Medians 35 mo (32–38), 65 mo (60–67); others not reached | Table 1 | km_summary.csv `median_*` | read | ✅ Verified |
+| "fewer than half left by 72 months" | Table 1 note | km_summary.csv `max_tenure` 72 | read | ✅ Verified |
+| Right-censoring of Churn = "No" | Approach | RESULTS_NOTES.md; script Definitions | read | ✅ Verified |
+| Left truncation; survival levels likely upper bounds | Limitations; chart footer | RESULTS_NOTES.md Limitations 1 (from ISSUE.md; not checkable from the file) | read | ⚠️ Unverified (source itself says so) |
+| Groups may reflect survival to date | Limitations | RESULTS_NOTES.md Limitations 2 | read | ✅ Verified |
+| Data thin past 60 months | Limitations; chart shading | km_curves.csv at-risk at 72: 2 (month-to-month) to 343 | read | ✅ Verified |
+| "Cox model ... stratified given non-proportional hazards" | What's next | RESULTS_NOTES.md Next steps: "time-varying effects or stratification" | read | ❌ Contradicted (M3) |
+| Fig1 title 30% / 83% / 99% | fig1 | km_summary.csv `surv_60m` 0.2972, 0.8318, 0.9862 (km_curves 0.297158, 0.831826, 0.986200) | read | ✅ Verified |
+| Fig2 title 52% / 76% / 90% | fig2 | km_summary.csv `surv_60m` 0.5182, 0.7614, 0.9048 | read | ✅ Verified |
+| "Two year: no events through month 24" | fig1 annotation | raw CSV: first two-year churn at tenure 25 | recounted | ✅ Verified |
+| N = 7,043; tenure 0–72 | fig1, fig2 subtitles | logrank_tests.csv `n`; km_summary.csv `max_tenure` | read | ✅ Verified |
+| At-risk rows at 0, 36, 72 (e.g. 680, 921, 1,450; 2, 17, 343; 1,363, 1,074, 614; 163, 133, 66) | fig1, fig2 | km_curves.csv `at_risk` | read | ✅ Verified |
+| One year 48 mo full precision "0.91655" | TRACE.md intro | km_curves.csv 0.9165468 | read | ❌ Contradicted (M4) |
+| lifelines `return_variance` is Var[min(T, 72)], not estimator variance | RESULTS_NOTES.md; script | direct computation: 718.51 vs lifelines 718.60; sampling SE 0.56 | re-run | ✅ Verified |
+| CIs do not overlap; ratio 1.8 to 2.0; Bonferroni z = 2.81; bounds 27.5 vs 17.9 | RESULTS_NOTES.md | effect_sizes.csv | recomputed: ratios 1.77–1.97; z 2.807; 27.47 vs 17.91 | ✅ Verified |
+| "roughly a factor of √n" | RESULTS_NOTES.md | 26.8 / 0.56 = 48 vs √3,875 = 62 | computed | ⚠️ Loose (N4) |
+| Page 1 fits through data credit | report_render_v6.pdf | rendered page 1 to image | viewed | ✅ Verified |
+| report.docx matches report.qmd | report/report.docx | word/document.xml text extracted | compared | ❌ Contradicted (M1) |
+
+### Commit
+Draft message: scratchpad `commit_issue9_msg.txt` (describes only the new standard; ends "Closes #9" and the Claude trailer). It assumes M1–M4 are fixed; recheck it against the final diff.
+
+Files for the commit: `.claude/agents/writer.md`, `.claude/skills/issue-scoping/SKILL.md`, `.claude/skills/kaplan-meier-survival/SKILL.md`, `.claude/skills/report-standards/SKILL.md`, `.claude/skills/visualization-standards/SKILL.md` (and `.claude/skills/report-standards/reference.docx` if S2 is done), `CLAUDE.md`, `team/decisions.md`, `demos/telco-churn/RESULTS_NOTES.md`, `demos/telco-churn/REVIEW.md`, `demos/telco-churn/scripts/02_km_survival.py`, `demos/telco-churn/scripts/03_charts.py`, `demos/telco-churn/figures/fig1_km_by_contract.png`, `demos/telco-churn/figures/fig2_km_by_internet.png`, `demos/telco-churn/figures/QA_LOG.md`, `demos/telco-churn/report/report.qmd`, `demos/telco-churn/report/report.docx` (after the M1 re-render), `demos/telco-churn/report/reference.docx`, `demos/telco-churn/report/TRACE.md`.
+
+Exclude: `report/report_new.docx`, `report/report.pdf`, `report/.gitignore`, `team/decisions/inbox/statistician-rank-by-effect-size.md` (pending Shay). `effect_sizes.csv` is gitignored (`**/data/processed/*`) and is rebuilt by the script.

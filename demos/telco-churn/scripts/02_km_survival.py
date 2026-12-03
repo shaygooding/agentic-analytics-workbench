@@ -17,6 +17,12 @@ Writes: data/processed/results/
     curve_crossing_check.csv  do any two curves in a factor cross?
     churn_rate_by_period.csv  churn per 100 customer-months by tenure period,
                             a rough proportional-hazards check
+    effect_sizes.csv        per factor, highest- minus lowest-surviving group:
+                            KM survival difference (percentage points, 95% CI
+                            from Greenwood SEs) at 12/24/48/60 months, and the
+                            RMST difference to 72 months (issue #9). Full
+                            precision, not rounded. Rank factors by these,
+                            never by the log-rank chi-square.
 
 Definitions (fixed by ISSUE.md, "Agreed definitions"):
     Time   = tenure, in whole months (0 to 72)
@@ -40,7 +46,8 @@ import numpy as np
 import pandas as pd
 from lifelines import KaplanMeierFitter
 from lifelines.statistics import multivariate_logrank_test, logrank_test
-from lifelines.utils import median_survival_times
+from lifelines.utils import median_survival_times, restricted_mean_survival_time
+from scipy.stats import norm
 
 # ---------------------------------------------------------------------------
 # Paths and settings
@@ -65,6 +72,14 @@ PERIODS = [(1, 1), (2, 12), (13, 24), (25, 48), (49, 72)]
 
 # Flag any estimate that rests on fewer customers than this at the checkpoint
 SMALL_AT_RISK = 50
+
+# Restriction time for the restricted mean survival time (RMST), in months.
+# 72 is the longest tenure in the file, and every group is observed to 72
+# (km_summary.csv, max_tenure), so the RMST is defined for every group.
+RMST_HORIZON = 72
+
+# Two-sided 95% normal quantile for the survival-difference CIs (about 1.96)
+Z_95 = float(norm.ppf(0.975))
 
 # Expected input size (DATA_NOTES.md). A different count stops the script.
 EXPECTED_ROWS = 7043
@@ -235,6 +250,116 @@ def crossing_summary(kmfs: dict, factor: str) -> list[dict]:
     return rows
 
 
+def greenwood_sum_at(kmf: KaplanMeierFitter, month: int) -> float:
+    """Greenwood sum up to a month: sum over event times t_j <= t of
+    d_j / (n_j (n_j - d_j)). This is the estimated variance of log S(t).
+
+    Why written out: lifelines stores only the log(-log) CI, not the SE. This
+    is the same sum lifelines uses for that CI (checked in Step 6c).
+    A month where everyone at risk churns (n_j = d_j) would make the variance
+    infinite; that does not happen at or before 60 months here, so we stop.
+    """
+    table = kmf.event_table.loc[:month]
+    at_risk = table["at_risk"].astype(float)
+    events = table["observed"].astype(float)
+    if ((at_risk == events) & (events > 0)).any():
+        raise SystemExit(f"Greenwood variance undefined at or before month {month}")
+    terms = events / (at_risk * (at_risk - events))
+    return float(terms.sum())
+
+
+def greenwood_se_at(kmf: KaplanMeierFitter, month: int) -> float:
+    """Greenwood standard error of KM survival at a month, on the linear scale:
+    SE[S(t)] = S(t) * sqrt(Greenwood sum)."""
+    surv, _, _ = survival_at(kmf, month)
+    return surv * np.sqrt(greenwood_sum_at(kmf, month))
+
+
+def effect_size_rows(kmfs: dict, factor: str, frame: pd.DataFrame) -> list[dict]:
+    """Effect sizes for one factor: highest- minus lowest-surviving group.
+
+    Why effect sizes: the log-rank chi-square measures how sure we are that a
+    difference exists. It grows with sample size and event count, so it cannot
+    rank factors by how large their differences are. A difference in survival
+    probability (percentage points) and in RMST (months) can.
+
+    Survival rows: at each checkpoint, the groups with the highest and lowest
+    KM survival. CI = difference +/- 1.96 * sqrt(SE_high^2 + SE_low^2), Greenwood
+    SEs, groups treated as independent (they are disjoint sets of customers).
+
+    RMST row: area under each KM curve from 0 to 72 months, between the groups
+    with the highest and lowest RMST. No CI: lifelines' return_variance gives
+    the variance of the restricted lifetime min(T, 72) itself, not the
+    sampling variance of the RMST estimate, so it cannot make a CI.
+    """
+    rows = []
+    group_sizes = frame[factor].value_counts()
+
+    # Survival difference at each checkpoint, in percentage points
+    for month in CHECKPOINT_MONTHS:
+        survival = {group: survival_at(kmf, month)[0] for group, kmf in kmfs.items()}
+        group_high = max(survival, key=survival.get)
+        group_low = min(survival, key=survival.get)
+        se_high = greenwood_se_at(kmfs[group_high], month)
+        se_low = greenwood_se_at(kmfs[group_low], month)
+        difference = 100 * (survival[group_high] - survival[group_low])
+        se_difference = 100 * np.sqrt(se_high**2 + se_low**2)
+        at_risk_high = at_risk_at(frame.loc[frame[factor] == group_high, "tenure"], month)
+        at_risk_low = at_risk_at(frame.loc[frame[factor] == group_low, "tenure"], month)
+        rows.append({
+            "factor": factor,
+            "measure": "KM survival difference",
+            "month": month,
+            "units": "percentage points",
+            "group_high": group_high,
+            "group_low": group_low,
+            "n_high": int(group_sizes[group_high]),
+            "n_low": int(group_sizes[group_low]),
+            "at_risk_high": at_risk_high,
+            "at_risk_low": at_risk_low,
+            "value_high": 100 * survival[group_high],
+            "value_low": 100 * survival[group_low],
+            "se_high": 100 * se_high,
+            "se_low": 100 * se_low,
+            "difference": difference,
+            "se_difference": se_difference,
+            "ci_lower": difference - Z_95 * se_difference,
+            "ci_upper": difference + Z_95 * se_difference,
+            "ci_method": "Wald 95% CI, Greenwood SEs, independent groups",
+        })
+
+    # RMST to 72 months per group, and the difference between the extremes
+    rmst = {
+        group: float(restricted_mean_survival_time(kmf, t=RMST_HORIZON))
+        for group, kmf in kmfs.items()
+    }
+    group_high = max(rmst, key=rmst.get)
+    group_low = min(rmst, key=rmst.get)
+    rows.append({
+        "factor": factor,
+        "measure": "RMST difference",
+        "month": RMST_HORIZON,
+        "units": "months",
+        "group_high": group_high,
+        "group_low": group_low,
+        "n_high": int(group_sizes[group_high]),
+        "n_low": int(group_sizes[group_low]),
+        "at_risk_high": at_risk_at(frame.loc[frame[factor] == group_high, "tenure"], RMST_HORIZON),
+        "at_risk_low": at_risk_at(frame.loc[frame[factor] == group_low, "tenure"], RMST_HORIZON),
+        "value_high": rmst[group_high],
+        "value_low": rmst[group_low],
+        "se_high": np.nan,
+        "se_low": np.nan,
+        "difference": rmst[group_high] - rmst[group_low],
+        "se_difference": np.nan,
+        "ci_lower": np.nan,
+        "ci_upper": np.nan,
+        "ci_method": "none: lifelines return_variance is Var[min(T, 72)], "
+                     "not the estimator's sampling variance",
+    })
+    return rows
+
+
 def main() -> None:
     """Run every step in order and print the counts behind each table."""
 
@@ -370,6 +495,58 @@ def main() -> None:
     period_rates = pd.DataFrame(period_rows)
     print("Step 6b - churn rate by period done")
 
+    # Step 6c: Effect sizes per factor (issue #9). Why: the report ranks
+    # Contract against InternetService by how large the differences are, and
+    # the log-rank chi-square cannot do that (it measures evidence, not size).
+    effect_rows = []
+    for factor in FACTORS:
+        effect_rows.extend(effect_size_rows(fitted[factor], factor, data))
+    effect_sizes = pd.DataFrame(effect_rows)
+
+    # Check 1: our Greenwood sum must rebuild lifelines' own log(-log) 95% CI
+    # at every checkpoint where survival is below 1. If it does, our SEs use
+    # the same variance as the CIs already in km_summary.csv.
+    for factor in FACTORS:
+        for group, kmf in fitted[factor].items():
+            for month in CHECKPOINT_MONTHS:
+                surv, lower, upper = survival_at(kmf, month)
+                if surv >= 1.0:
+                    continue
+                log_surv = np.log(surv)
+                spread = Z_95 * np.sqrt(greenwood_sum_at(kmf, month)) / log_surv
+                rebuilt_lower = np.exp(-np.exp(np.log(-log_surv) - spread))
+                rebuilt_upper = np.exp(-np.exp(np.log(-log_surv) + spread))
+                if abs(rebuilt_lower - lower) > 1e-9 or abs(rebuilt_upper - upper) > 1e-9:
+                    raise SystemExit(f"Greenwood check failed: {factor} {group} {month}m")
+
+    # Check 2: tenure is whole months, so the KM curve is flat within each
+    # month and the RMST to 72 is a plain sum: S(0) + S(1) + ... + S(71).
+    # This must match lifelines' restricted_mean_survival_time.
+    rmst_rows = effect_sizes[effect_sizes["measure"] == "RMST difference"]
+    for _, rmst_row in rmst_rows.iterrows():
+        for side in ["high", "low"]:
+            kmf = fitted[rmst_row["factor"]][rmst_row[f"group_{side}"]]
+            hand_rmst = float(kmf.survival_function_at_times(np.arange(0, RMST_HORIZON)).sum())
+            if abs(hand_rmst - rmst_row[f"value_{side}"]) > 1e-9:
+                raise SystemExit(f"RMST check failed: {rmst_row['factor']} {side}")
+
+    # Check 3: a simple count. No two-year customer churned at tenure 24 or
+    # less, so two-year survival at 12 and 24 months must be exactly 100%.
+    two_year = data[data["Contract"] == "Two year"]
+    early_two_year_churn = int(((two_year["tenure"] <= 24) & (two_year["churn_event"] == 1)).sum())
+    contract_rows = effect_sizes[
+        (effect_sizes["factor"] == "Contract") & effect_sizes["month"].isin([12, 24])
+    ]
+    if early_two_year_churn != 0 or not (contract_rows["value_high"] == 100.0).all():
+        raise SystemExit("Count check failed: two-year survival at 12/24 months is not 100%")
+
+    # Report whether the same two groups are the extremes at every measure.
+    # The curves never cross (Step 6), so we expect one pair per factor.
+    pairs = effect_sizes.groupby("factor")[["group_high", "group_low"]].nunique()
+    same_pair = bool((pairs == 1).all().all())
+    print(f"Step 6c - effect sizes done; Greenwood, RMST and count checks passed; "
+          f"same extreme pair at every measure: {same_pair}")
+
     # Step 7: Save every table. viz and writer read these exact numbers.
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     summary.to_csv(RESULTS_DIR / "km_summary.csv", index=False)
@@ -379,7 +556,9 @@ def main() -> None:
     sensitivity.to_csv(RESULTS_DIR / "logrank_sensitivity.csv", index=False)
     crossing.to_csv(RESULTS_DIR / "curve_crossing_check.csv", index=False)
     period_rates.to_csv(RESULTS_DIR / "churn_rate_by_period.csv", index=False)
-    print(f"Step 7 - wrote 7 tables to {RESULTS_DIR}")
+    # Full precision on purpose: rounding happens once, at display time
+    effect_sizes.to_csv(RESULTS_DIR / "effect_sizes.csv", index=False)
+    print(f"Step 7 - wrote 8 tables to {RESULTS_DIR}")
 
     # Step 8: Print the main tables so the run log shows the numbers
     pd.set_option("display.width", 200)
@@ -404,6 +583,12 @@ def main() -> None:
         index=["factor", "group"], columns="period_months",
         values="churn_per_100_customer_months", sort=False,
     ).to_string())
+    print("\neffect_sizes (display only; the CSV keeps full precision):")
+    print(effect_sizes[[
+        "factor", "measure", "month", "group_high", "group_low",
+        "at_risk_high", "at_risk_low", "value_high", "value_low",
+        "difference", "ci_lower", "ci_upper",
+    ]].round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

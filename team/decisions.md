@@ -97,3 +97,13 @@ Note 2026-11-09: the 'real products' wording in the original reason is stronger 
 **Source:** telco-churn demo, issue #6, Shay's polish requests (commit 7de5302); new template `.claude/skills/report-standards/reference.docx`.
 **Status:** Approved 2026-12-02. Skill updated 2026-12-02 (`.claude/skills/report-standards/SKILL.md`).
 **By:** Shay
+
+### 2026-12-02 · Writing standard: reader settings and professional voice
+**Decision:** Reports and charts have an explicit reader setting.
+- **technical** (default): a data science graduate-level audience. Precise, professional, concise. Standard technical terms without glosses.
+- **client** (only when the issue says so): plain, professional business writing for owners and managers. No bracketed glosses.
+In both settings: define a term only if the reader wouldn't know it, in a normal sentence, once; lead with the result and its key numbers, with test statistics after the comparison or in the table note; rank factors by effect size, never by comparing test statistics; no questions, asides or study-note phrasing in deliverables.
+**Why:** One clear voice per audience, and rankings that reflect effect size rather than sample-size-driven test statistics.
+**Source:** issue #9.
+**Status:** Approved 2026-12-02. Applied in `report-standards`, `visualization-standards`, `kaplan-meier-survival`, `issue-scoping`, `writer.md` and `CLAUDE.md`; worked example `demos/telco-churn/report/report.qmd`.
+**By:** Shay

@@ -29,3 +29,9 @@ at different times.
 
 **Pattern:** Round once, from full-precision values, at the last step. Never round a value that has already been rounded.
 **Context:** Any number shown in a report, table or chart. In telco-churn (issue #6), One year at 48 months showed 91.6% instead of 91.7% because 0.916547 was stored as 0.9165 in a results table, then rounded again for display; the tie 91.65 came out as 91.6% (0.9165 x 100 is 91.6499... in floating point).
+
+**Pattern:** Do not use `lifelines.utils.restricted_mean_survival_time(..., return_variance=True)` for an RMST CI. It returns Var[min(T, τ)] across individuals, not the sampling variance of the RMST estimate. Use an analytic Greenwood-type variance or a seeded bootstrap.
+**Context:** Any RMST effect size or CI in survival work (lifelines 0.30.3). Found in the telco-churn demo (issue #9) while building the effect-size table.
+
+**Pattern:** Any script that opens Word through COM automation must quit Word in a `finally` block, so it runs even if a check fails.
+**Context:** Any script that builds or checks a .docx through Word COM. In telco-churn (issue #9), an orphaned hidden Word instance kept report.docx locked and blocked the render.
