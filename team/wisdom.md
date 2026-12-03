@@ -35,3 +35,6 @@ at different times.
 
 **Pattern:** Any script that opens Word through COM automation must quit Word in a `finally` block, so it runs even if a check fails.
 **Context:** Any script that builds or checks a .docx through Word COM. In telco-churn (issue #9), an orphaned hidden Word instance kept report.docx locked and blocked the render.
+
+**Pattern:** Run every Word check or PDF export through `shared/word_helper.ps1`. It records the Word process it starts, quits it in `finally`, and stops only that process if it is still running. Never write a one-off Word COM script.
+**Context:** Any page count, Word check or `report.pdf` export. Tested in issue #16: after a document is opened, Word often stays running after `Quit()`, so one-off scripts leave hidden Word processes that lock the file.

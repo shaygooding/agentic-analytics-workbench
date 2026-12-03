@@ -127,3 +127,9 @@ In both settings: define a term only if the reader wouldn't know it, in a normal
 **Source:** issue #13.
 **Status:** Applied in `CLAUDE.md` §10 (and §2 step 6 points to the review levels), `README.md` (skills table) and `projects/_template/COST_LOG.md`.
 **By:** Shay
+
+### 2026-12-03 · Word helper is PowerShell
+**Decision:** `shared/word_helper.ps1` is written in PowerShell, an exception to the plain-Python rule for repeatable steps (`CLAUDE.md` §4).
+**Why:** It drives Word through Windows COM, which PowerShell handles directly with no extra packages.
+**Source:** issue #16.
+**By:** Shay
