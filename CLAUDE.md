@@ -1,4 +1,4 @@
-# Analysis Workbench — How We Work
+# Claude Analytics Agents — How We Work
 
 A general-purpose analysis workbench. Every project follows the same standards,
 so results are trustworthy, repeatable, and easy to explain.
