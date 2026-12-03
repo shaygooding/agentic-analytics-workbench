@@ -1,0 +1,52 @@
+---
+title: "Contract is a stronger sign than internet service of customer tenure"
+subtitle: "Shay Gooding · Dec 2026 · IBM Telco sample data"
+format:
+  docx:
+    reference-doc: reference.docx
+---
+
+## Executive summary
+Of 7,043 customers, 1,869 churned. At 60 months, 29.7% of month-to-month customers remained, versus 83.2% on one-year and 98.6% on two-year contracts; fiber optic was 51.8%, versus 76.1% for DSL. Shorter stays are associated with month-to-month and fiber optic service; this does not show cause.
+
+## Approach
+Time is tenure in months; the event is Churn = "Yes". Current customers (Churn = "No") count up to their tenure, then drop out (censoring). Kaplan-Meier survival analysis estimates the share still staying each month. Descriptive only: not for deciding who gets offers or service.
+
+## Findings
+**Contract type shows the largest gap.** Half of month-to-month customers left by 35 months; log-rank statistic (do curves differ?) 2,353.
+
+**Fiber optic customers leave sooner than DSL customers.** Median 65 months; log-rank statistic 520, so contract is the stronger sign.
+
+: Table 1. Share of customers still with the company, by months as a customer {tbl-colwidths="[23,12,11,11,11,11,21]"}
+
+| Group                  | Customers |  12 mo |  24 mo |  48 mo |  60 mo | Median tenure        |
+|:-----------------------|----------:|-------:|-------:|-------:|-------:|:---------------------|
+| **All customers**      | **7,043** | **84.3%** | **78.9%** | **70.9%** | **66.4%** | **Not reached** |
+| *Contract*             |           |        |        |        |        |                      |
+| Month-to-month         |     3,875 |  70.3% |  58.6% |  39.7% |  29.7% | 35 mo (32–38)        |
+| One year               |     1,473 |  99.1% |  97.8% |  91.7% |  83.2% | Not reached          |
+| Two year               |     1,695 | 100.0% | 100.0% |  99.6% |  98.6% | Not reached          |
+| *Internet service*     |           |        |        |        |        |                      |
+| Fiber optic            |     3,096 |  78.4% |  70.2% |  58.1% |  51.8% | 65 mo (60–67)        |
+| DSL                    |     2,421 |  86.8% |  83.1% |  78.5% |  76.1% | Not reached          |
+| No internet service    |     1,526 |  93.5% |  92.6% |  91.8% |  90.5% | Not reached          |
+
+*Each row includes all customers in that group. The data has no snapshot date. Median CI: 95% range of uncertainty. "Not reached": under half left by 72 months. Log-rank p < 0.001 for both factors.*
+
+## Limitations
+- **Missing early leavers (left truncation).** Churn = "Yes" covers only last month's leavers, so survival levels are likely upper bounds. Data are thin past 60 months.
+- **Current contract only.** Contract is today's, not at signup, so groups may be partly defined by having stayed. The gap changes over time, so log-rank is not one fixed effect.
+- **One factor at a time.** Contract and internet service overlap.
+
+## What's next
+A Cox model (adjusts each factor for the other) could test both together, still showing association only.
+
+*Data: IBM Sample Datasets, via Kaggle (kaggle.com/datasets/blastchar/telco-customer-churn).*
+
+```{=openxml}
+<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:pageBreakBefore/></w:pPr><w:r><w:t>Figures</w:t></w:r></w:p>
+```
+
+![**Figure 1.** Share of customers still with the company, by contract type. Source: km_curves.csv.](../figures/fig1_km_by_contract.png){width=6.5in height=3.9in fig-alt="Survival curves by contract type: month-to-month falls fastest, two year stays highest."}
+
+![**Figure 2.** Share of customers still with the company, by internet service. Source: km_curves.csv.](../figures/fig2_km_by_internet.png){width=6.5in height=3.9in fig-alt="Survival curves by internet service: fiber optic falls fastest, no internet stays highest."}

@@ -73,3 +73,27 @@ Note 2026-11-09: the 'real products' wording in the original reason is stronger 
 **Applies to:** Issue 003 (`projects/revenue-intelligence-fabric/docs/issues/003-gold-tables.md`, Decision 6) and any future gold or reconciliation work.
 **Logged:** Shay approved in session, 2026-12-02; written directly (no inbox file).
 **By:** Shay
+
+### 2026-12-02 · data-profiler: no example values for IDs or free text; blank cells count as missing
+**Decision:** The data-profiler (data-intake) never prints example values for likely ID columns (every non-blank value unique, no row minimum); it prints "withheld (all values unique)". Hiding examples is the safe failure. It also never prints example values for free-text columns; it prints "withheld (free text)". Category values (low-cardinality columns that are not all-unique) and summary counts stay, because exact spellings are needed for filtering. Cells that are blank or whitespace-only (`strip() == ""`) count as missing, and the profiler reports how many were whitespace-only vs empty.
+**Why:** The telco-churn demo (issue #6) was published to a public repo. Real `customerID` values and raw `TotalCharges` values leaked into a generated data dictionary, and rai flagged it as a 🔴 finding. Separately, `TotalCharges` showed "0 missing" when 11 cells were blank.
+**Source:** telco-churn demo, issue #6; rai 🔴 finding; data-intake proposal `data-intake-profiler-no-id-examples` (inbox file merged and removed).
+**Status:** Approved 2026-12-02. Skill changed 2026-12-02 (`.claude/skills/data-profiler/scripts/profile_data.py` and `SKILL.md`). Tested on telco-churn: no `[0-9]{4}-[A-Z]{5}` values in the output; `TotalCharges` shows 11 missing.
+**By:** Shay
+
+### 2026-12-02 · Report defaults and the Word reference template
+**Decision:** Every report follows these defaults (full rules in `.claude/skills/report-standards/SKILL.md`, "Report defaults"):
+- Letter page, 1-inch margins, body text 11 pt minimum. Cut words, never shrink text or margins.
+- Finding-first title. Structure: Executive summary (key numbers in the first 3 sentences), Approach, Findings (bold one-line takeaway, then numbers), Limitations (3 bullets at most), What's next.
+- Method details, software output, licence status, and trace files go in the README, not the report.
+- Tables: numbered caption, group size in its own column, label rows, bold total row, numbers right-aligned and text left-aligned, same decimals throughout, CIs in brackets, short note below.
+- P-values below 0.001 show as "p < 0.001".
+- Charts: same font as the report, saved at the size shown, numbered "Figure N".
+- No-names rule narrowed: no names of people in the data. An author byline is allowed.
+- Word reports render with `.claude/skills/report-standards/reference.docx` via `format: docx: reference-doc:`.
+- Worked example: `demos/telco-churn/report/report.qmd`.
+
+**Why:** Shay's polish requests on the telco-churn Word report made these the standard, so later reports do not need to be redone by hand.
+**Source:** telco-churn demo, issue #6, Shay's polish requests (commit 7de5302); new template `.claude/skills/report-standards/reference.docx`.
+**Status:** Approved 2026-12-02. Skill updated 2026-12-02 (`.claude/skills/report-standards/SKILL.md`).
+**By:** Shay

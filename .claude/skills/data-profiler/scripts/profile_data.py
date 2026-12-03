@@ -6,6 +6,11 @@ Creates a Markdown data dictionary for one tabular data file.
 Usage:
     python profile_data.py <data_file> [--out output.md] [--sheet SheetName]
 
+Two built-in rules:
+    1. Privacy: example values are never printed for identifier columns or
+       free-text columns. The report says "withheld" instead.
+    2. Blanks: empty or spaces-only text cells count as missing.
+
 Why this is a script instead of an AI step:
     Profiling is the same every time. Doing it in code is cheaper (no model
     tokens), faster, and gives identical results on every run, which makes
@@ -33,9 +38,6 @@ HIGH_MISSING_SHARE = 0.20
 # text column as "probably dates/numbers stored as text".
 PARSE_SUCCESS_SHARE = 0.90
 
-# How many example values to show for free-text columns.
-TEXT_EXAMPLES = 3
-
 
 # ---------------------------------------------------------------------------
 # Step 1: Load the file
@@ -59,6 +61,31 @@ def load_data(path: Path, sheet: str | None) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # Step 2: Helper checks used on each column
 # ---------------------------------------------------------------------------
+
+def blank_text_to_missing(series: pd.Series) -> tuple[pd.Series, int, int]:
+    """Treat empty and spaces-only text cells as missing.
+
+    Returns (cleaned series, count of empty cells, count of spaces-only cells).
+    Why: a cell holding just " " looks filled in to pandas, so it would slip
+    past the missing-value counts. Only text cells change. Numbers, dates, and
+    real blanks (NaN) are left alone.
+    """
+    # Numbers, dates, and true/false columns cannot hold spaces, so skip them
+    is_text_column = pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)
+    if not is_text_column:
+        return series, 0, 0
+
+    # Flag cells that are exactly "" (empty) and cells made only of spaces,
+    # tabs, or line breaks (spaces-only, e.g. " ")
+    is_empty = series.map(lambda v: isinstance(v, str) and v == "").astype(bool)
+    is_spaces_only = series.map(
+        lambda v: isinstance(v, str) and v != "" and v.strip() == ""
+    ).astype(bool)
+
+    # Replace both kinds with NaN so every later check ignores them
+    cleaned = series.mask(is_empty | is_spaces_only)
+    return cleaned, int(is_empty.sum()), int(is_spaces_only.sum())
+
 
 def share_parsing_as_dates(values: pd.Series) -> float:
     """Share of non-blank text values that pandas can read as dates."""
@@ -93,60 +120,109 @@ def describe_kind(series: pd.Series) -> str:
     return "text"
 
 
+def is_likely_id(series: pd.Series, kind: str, n_rows: int, n_missing: int, n_unique: int) -> bool:
+    """Flag a likely identifier column: every non-blank value is unique.
+
+    No minimum row count. If a column is unsure, hiding its values is the
+    safe failure. Whole-number columns count too, since keys are often
+    integers, but decimal numbers do not.
+    """
+    # Every non-blank value is unique (no minimum row count)
+    every_value_unique = n_unique == n_rows - n_missing
+    if not every_value_unique:
+        return False
+    return kind != "number" or pd.api.types.is_integer_dtype(series)
+
+
 # ---------------------------------------------------------------------------
 # Step 3: Profile one column
 # ---------------------------------------------------------------------------
 
-def profile_column(name: str, series: pd.Series, n_rows: int):
+def profile_column(name: str, raw_series: pd.Series, n_rows: int):
     """Return (markdown lines with details, list of warning strings)."""
     lines: list[str] = []
     warnings: list[str] = []
 
+    # Blank text (empty or spaces-only) counts as missing in every check below
+    series, n_empty, n_spaces_only = blank_text_to_missing(raw_series)
+    n_blank_text = n_empty + n_spaces_only
+
     kind = describe_kind(series)
     n_missing = series.isna().sum()
     n_unique = series.nunique(dropna=True)
+    likely_id = is_likely_id(series, kind, n_rows, n_missing, n_unique)
 
     lines.append(f"### `{name}`")
     lines.append(f"- Kind: **{kind}** (stored as `{series.dtype}`)")
-    lines.append(f"- Missing: {n_missing:,} ({n_missing / n_rows:.1%})")
+
+    # Missing line: say how many of the blanks were spaces-only text
+    missing_line = f"- Missing: {n_missing:,} ({n_missing / n_rows:.1%})"
+    if n_blank_text:
+        missing_line += (
+            f" | includes {n_blank_text:,} blank text cells "
+            f"({n_spaces_only:,} whitespace-only, {n_empty:,} empty)"
+        )
+    lines.append(missing_line)
     lines.append(f"- Unique values: {n_unique:,}")
 
     # --- Warnings that apply to every kind of column ---
     if n_missing / n_rows > HIGH_MISSING_SHARE:
         warnings.append(f"`{name}`: {n_missing / n_rows:.0%} missing")
+    if n_blank_text:
+        warnings.append(
+            f"`{name}`: {n_blank_text:,} blank text cells counted as missing "
+            f"({n_spaces_only:,} whitespace-only, {n_empty:,} empty)"
+        )
     if n_unique == 1:
         warnings.append(f"`{name}`: only one value, may be useless for analysis")
-    if n_unique == n_rows - n_missing and n_rows > 1 and kind != "number":
+    # The ID warning needs at least 2 non-missing values. Withholding the
+    # values (below) has no such minimum; hiding is the safe failure.
+    n_non_missing = n_rows - n_missing
+    warn_as_id = likely_id and n_non_missing >= 2
+    if warn_as_id and kind != "number":
         warnings.append(f"`{name}`: every value is unique, likely an ID column (join key?)")
 
     # --- Details by kind ---
-    if kind == "category" or kind == "true/false":
-        lines.append("- Values (exact spelling, with counts):")
-        counts = series.value_counts(dropna=False)
-        for value, count in counts.items():
-            shown = "*(blank)*" if pd.isna(value) else f"`{value}`"
-            lines.append(f"  - {shown}: {count:,}")
+    # Example values are withheld for identifier columns and free-text columns
+    if kind in ("category", "true/false"):
+        if likely_id:
+            # Identifier columns never list their values
+            lines.append("- Values: withheld (all values unique)")
+        else:
+            lines.append("- Values (exact spelling, with counts):")
+            counts = series.value_counts(dropna=False)
+            for value, count in counts.items():
+                shown = "*(blank)*" if pd.isna(value) else f"`{value}`"
+                lines.append(f"  - {shown}: {count:,}")
 
     elif kind == "number":
-        lines.append(
-            f"- Min / median / mean / max: {series.min():,.4g} / "
-            f"{series.median():,.4g} / {series.mean():,.4g} / {series.max():,.4g}"
-        )
+        # Whole-number ID columns: min and max would print real ID values, so
+        # the summary statistics are withheld too
+        if likely_id:
+            lines.append("- Min / median / mean / max: withheld (all values unique)")
+        else:
+            lines.append(
+                f"- Min / median / mean / max: {series.min():,.4g} / "
+                f"{series.median():,.4g} / {series.mean():,.4g} / {series.max():,.4g}"
+            )
         n_zero = (series == 0).sum()
         n_negative = (series < 0).sum()
         lines.append(f"- Zeros: {n_zero:,} | Negatives: {n_negative:,}")
         if n_negative > 0:
             warnings.append(f"`{name}`: {n_negative:,} negative values (refunds? errors?)")
-        if n_unique == n_rows - n_missing and n_rows > 1 and pd.api.types.is_integer_dtype(series):
+        if warn_as_id:
             warnings.append(f"`{name}`: every value unique whole number, possibly an ID, not a measure")
 
     elif kind == "date":
         lines.append(f"- Earliest: {series.min()} | Latest: {series.max()}")
 
     else:  # free text
+        # Never print example values from free text; identifier wording wins if both apply
+        if likely_id:
+            lines.append("- Examples: withheld (all values unique)")
+        else:
+            lines.append("- Examples: withheld (free text)")
         text = series.dropna().astype(str)
-        examples = ", ".join(f"`{v[:40]}`" for v in text.head(TEXT_EXAMPLES))
-        lines.append(f"- Examples: {examples}")
         if not text.empty:
             lines.append(f"- Length range: {text.str.len().min()} to {text.str.len().max()} characters")
 
@@ -181,6 +257,7 @@ def profile_column(name: str, series: pd.Series, n_rows: int):
 
 def build_report(df: pd.DataFrame, source: Path) -> str:
     n_rows, n_cols = df.shape
+    # Duplicate check compares the raw cells, as it always has
     n_duplicate_rows = df.duplicated().sum()
 
     out: list[str] = [
@@ -199,10 +276,12 @@ def build_report(df: pd.DataFrame, source: Path) -> str:
         "|---|---|---|---|",
     ]
 
+    # Summary table uses the same blank-as-missing rule as the details below
     for col in df.columns:
-        s = df[col]
+        cleaned_series, _, _ = blank_text_to_missing(df[col])
         out.append(
-            f"| `{col}` | {describe_kind(s)} | {s.isna().mean():.1%} | {s.nunique(dropna=True):,} |"
+            f"| `{col}` | {describe_kind(cleaned_series)} | {cleaned_series.isna().mean():.1%} "
+            f"| {cleaned_series.nunique(dropna=True):,} |"
         )
 
     # Profile every column, collecting warnings as we go
