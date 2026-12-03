@@ -20,3 +20,6 @@ Footers now read "Snapshot data: survival levels are likely overstated (size unk
 
 ## fig1 p-value display (Shay's request): PASS
 Subtitle now shows "p < 0.001" for the Contract log-rank test, to match the report. The stored `p_value_text` is "< 1e-300" and the script overrides it for display only. fig2 unchanged. Re-inspected fig1: subtitle fully visible, nothing else changed.
+
+## Polish pass for the Word report (Shay): PASS, both figures
+chart-vision-qa was run on both PNGs (opened and inspected). Changes: saved at exactly 6.5 x 3.9 in (1950 x 1170 px, 300 dpi) to match `width=6.5in height=3.9in` in report.qmd; Calibri for all chart text; smallest text is 7.5pt at print size; title, subtitle, curves, at-risk rows and footer all legible with no overlaps or clipping; right padding added so the month-72 at-risk labels clear the edge; no "Figure N" inside the images; fig2 subtitle now "p < 0.001" (display text only, as fig1). Fixed during QA: fig1 thin-tail label touched the month-to-month curve (moved up). Note: these two charts are saved with `fig.savefig` instead of `save_and_show`, because that helper crops to content and changed the aspect ratio away from 6.5:3.9.

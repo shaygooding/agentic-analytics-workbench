@@ -216,3 +216,46 @@ reviewer, last round, scoped to the follow-up findings. Nothing fixed or committ
 - **Nice to have:** an all-blank column says "withheld (all values unique)" though it has no values; a 0-row file still prints "nan%" (A6). Owner: data-intake.
 - **Nice to have:** `report.docx` sets no page size, so Word uses the reader's default (Letter here); on A4 the page-1 fit was not checked. Owner: writer.
 - C3 (616ec02 says "1-page report") stays Shay's call.
+
+## Polish check (2026-12-02)
+Light review for Shay: `report.qmd` / `report.docx`, both charts, and the diffs of README.md, TRACE.md and `scripts/03_charts.py`. No analysis re-run.
+
+**Verdict: Not ready to commit.** Two small must-fix items. Both are one-line wording edits, with no number or data changes. Everything else checks out.
+
+### Must fix
+- **M1. Title is stronger than its evidence.** `report.qmd` title: "Contract type is **the strongest** sign of how long telco customers stay". Only two factors were tested, but "strongest" suggests contract beats every factor in the data (the file has about 20 columns). The body already says "the stronger sign", which is correct. Suggested title: "Contract type is a stronger sign than internet service of how long telco customers stay" (or "...the stronger of the two signs tested"). Owner: writer. (Rated ❌ under R1: a claim stronger than its source.)
+- **M2. README layout facts are wrong.** In README.md, the Outputs paragraph says `reference.docx` gives "0.75in margins, 10pt". The rendered file has 1 in margins (`report.docx` pgMar = 1440 twips; the PDF images start at x = 72 pt) and Calibri 11 pt body text (PDF spans). Correct the line or drop it. Owner: writer.
+
+### Should fix
+- **S1. The p-value text is hard-coded with no guard.** `03_charts.py` now always prints `p < 0.001`, whatever the data says. That is true today (Contract 0.0 / "< 1e-300"; Internet 1.14e-113). But if the data changed, it could print a false p-value without any warning. Add a check that `p_value < 0.001` before using the fixed text. Owner: viz.
+- **S2. Basis for "stronger sign".** The report bases this on chi-square 2,353 vs 520. The comparison is fair as evidence (same n, same 2 df). But chi-square measures how sure we are that the curves differ, not how big the gap is. The 60-month spreads support the same claim (29.7% to 98.6%, a 69-point spread, vs 51.8% to 90.5%, a 39-point spread). Advisory: the sentence could cite the spread as well. Owner: writer (optional).
+
+### Nice to have
+- A stale comment in `03_charts.py` still says "p_value_text is used, never the stored 0", but `p_value_text` is no longer used. Owner: viz.
+- `report/report.pdf` is untracked. Shay should decide whether it is committed. The commit message below does not mention it.
+- The fig2 legend label "No internet service (stored as "No")" is a data note in a client-facing chart. It is fine for a demo. Owner: viz (optional).
+
+### Answers to the questions asked
+- **Layout:** the PDF is 2 Letter pages (612 x 792 pt). Page 1 runs from the title through the data credit. Page 2 has "Figures" with Fig 1 and Fig 2 stacked, captions in italics, and all text legible. The images are not stretched: the placed boxes are 468 x 280.8 pt (ratio 1.667) and the embedded images are 1299 x 779 px (ratio 1.668). The footer reads "... Page 1" and "... Page 2".
+- **"Associated with":** present in the Executive summary ("associated with ..., not shown to be caused by them") and in What's next ("association only"). There is no causal wording.
+- **Limitations:** exactly 3 bullets (left truncation; current contract only; one factor at a time). The descriptive-use line is in Approach ("Results are descriptive only; do not use them to decide who gets offers or service.").
+- **Internal notes:** a search of `report.qmd` found no "1.0 to 1.0", "issue description", "Licence" or TRACE pointer. These now live in README.md, under "Notes kept out of the report". That is fine for an internal README.
+
+### R1 trace table (this pass)
+| Item | Source | How checked | Rating |
+|---|---|---|---|
+| 7,043 customers, 1,869 churned | km_summary.csv All customers `n`, `events` | compared | ✅ Verified |
+| Group n (3,875; 1,473; 1,695; 2,421; 3,096; 1,526) | km_summary.csv `n` | compared | ✅ Verified |
+| All 28 table cells (7 rows x 12/24/48/60 m), one decimal each | km_summary.csv `surv_*m` x 100 | compared every cell, for example 0.9957 = 99.6, 0.9048 = 90.5 | ✅ Verified |
+| Exec summary 70.3 / 99.1 / 100.0; 29.7 / 83.2 / 98.6; 51.8 / 76.1 / 90.5 | km_summary.csv `surv_12m`, `surv_60m` | compared | ✅ Verified |
+| Medians 35 (CI 32 to 38), 65 (CI 60 to 67), others "not reached" | km_summary.csv `median_*` | compared | ✅ Verified |
+| Month 72 longest tenure | km_summary.csv `max_tenure` | compared | ✅ Verified |
+| Chi-square 2,353 and 520; "p < 0.001" in the report and both chart subtitles | logrank_tests.csv `test_statistic` 2352.87 / 520.12; `p_value` 0.0 / 1.14e-113 | compared; read in the PDF page 2 image | ✅ Verified |
+| Fig 1 title 30% / 83% / 99%; Fig 2 title 52% / 76% / 90% | km_summary.csv `surv_60m` rounded | compared | ✅ Verified |
+| At-risk rows in both charts (months 0 to 72) | km_curves.csv `at_risk`; km_summary.csv `at_risk_*m` | compared all 42 values | ✅ Verified |
+| Fig 1 note "no one left before month 25" | km_curves.csv, Two year, first `events` > 0 at timeline 25 | computed | ✅ Verified |
+| TRACE.md rows match the report text | TRACE.md vs report.qmd | read | ✅ Verified |
+| Title "the strongest sign" | logrank_tests.csv (two factors only) | read | ❌ Contradicted (M1) |
+| README "0.75in margins, 10pt" | report.docx XML; PDF spans | checked | ❌ Contradicted (M2) |
+| Charts at 6.5 x 3.9 in, 300 dpi (QA_LOG) | fig1 PNG metadata | 1950 x 1170 px, 300 dpi | ✅ Verified |
+| Commit-3 message | scratchpad `commit3_msg.txt` vs `git diff --stat` | each line checked | ✅ Verified |

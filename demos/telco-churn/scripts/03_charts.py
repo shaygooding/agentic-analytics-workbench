@@ -46,8 +46,12 @@ MONTHS_SHOWN = [0, 12, 24, 36, 48, 60, 72]   # at-risk row and x ticks
 CHECKPOINTS = [12, 24, 48, 60]               # lightly marked in the plot
 THIN_TAIL_START = 60                         # last reliable checkpoint
 
+# Figures are placed in the Word report at 6.5 x 3.9 inches, so they are made
+# at exactly that size and fonts are real print sizes (7pt or larger).
+FIG_SIZE = (6.5, 3.9)
 plt.rcParams.update({
-    "font.size": 11,
+    "font.family": "Calibri",   # matches the report body text
+    "font.size": 8,
     "axes.edgecolor": "#999999",
     "text.color": TEXT,
     "axes.labelcolor": TEXT,
@@ -72,18 +76,21 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
     groups : list of (stored_value, display_label) in legend order
     colors : one color per group
     """
-    fig = plt.figure(figsize=(10, 7.4))
-    # Top panel = curves, thin bottom panel = number at risk
-    grid = fig.add_gridspec(2, 1, height_ratios=[5.2, 1.3], hspace=0.28)
+    fig = plt.figure(figsize=FIG_SIZE)
+    # Top panel = curves, thin bottom panel = number at risk. Margins leave
+    # room for title and subtitle on top, footer below, and padding on the
+    # right so the month-72 labels do not touch the image edge.
+    grid = fig.add_gridspec(2, 1, height_ratios=[4.2, 1.3], hspace=0.5,
+                            left=0.115, right=0.925, top=0.775, bottom=0.185)
     ax = fig.add_subplot(grid[0])
     ax_risk = fig.add_subplot(grid[1], sharex=ax)
 
     # Shade the thin tail (few customers observed) and mark checkpoints lightly
     ax.axvspan(THIN_TAIL_START, 72, color="#EDEDED", zorder=0)
     ax.text(66, tail_label_y, "Thin tail:\nfew customers\nobserved",
-            ha="center", va="center", fontsize=9.5, color=GRAY)
+            ha="center", va="center", fontsize=7.5, color=GRAY)
     for month in CHECKPOINTS:
-        ax.axvline(month, color="#D5D5D5", lw=0.8, ls=":", zorder=1)
+        ax.axvline(month, color="#D5D5D5", lw=0.6, ls=":", zorder=1)
 
     for (stored, label), color in zip(groups, colors):
         one = curves[(curves["factor"] == factor) & (curves["group"] == stored)]
@@ -99,7 +106,7 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
         ax.fill_between(x, one["ci_lower"] * 100, one["ci_upper"] * 100,
                         where=has_width, step="post", color=color,
                         alpha=0.18, lw=0, zorder=2)
-        ax.step(x, survival, where="post", color=color, lw=2.4, zorder=3,
+        ax.step(x, survival, where="post", color=color, lw=1.6, zorder=3,
                 label=f"{label}  (n = {n:,})")
 
         # At-risk counts at the chosen months
@@ -107,7 +114,7 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
         for month in MONTHS_SHOWN:
             at_risk = int(one.loc[one["timeline"] == month, "at_risk"].iloc[0])
             ax_risk.text(month, y_row, f"{at_risk:,}", ha="center",
-                         va="center", fontsize=10, color=color,
+                         va="center", fontsize=7.5, color=color,
                          fontweight="bold")
 
     # Note for any group with a long zero-event start (1.0 to 1.0 interval).
@@ -126,7 +133,7 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
                 14, 80,
                 f"{label}: no one left before month {last_flat + 1},\n"
                 f"so no confidence band is drawn up to month {last_flat}.",
-                fontsize=9.5, color=color, va="center")
+                fontsize=7.5, color=color, va="center")
 
     # Axes: y starts at 0 and is in percent
     ax.set_xlim(0, 72)
@@ -135,11 +142,11 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
     ax.set_yticks(range(0, 101, 20))
     ax.yaxis.set_major_formatter(lambda value, _: f"{value:.0f}%")
     ax.tick_params(labelbottom=False)
-    ax.grid(axis="y", color="#EEEEEE", lw=0.8)
+    ax.grid(axis="y", color="#EEEEEE", lw=0.6)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    legend = ax.legend(loc="lower left", frameon=False, fontsize=11,
-                       title=key_label, title_fontsize=10)
+    legend = ax.legend(loc="lower left", frameon=False, fontsize=8,
+                       title=key_label, title_fontsize=7.5)
     legend._legend_box.align = "left"
 
     # At-risk row
@@ -150,36 +157,46 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
     for side in ("top", "right", "left"):
         ax_risk.spines[side].set_visible(False)
     ax_risk.set_title("Customers still being observed (number at risk)",
-                      loc="left", fontsize=10, color=GRAY)
+                      loc="left", fontsize=7.5, color=GRAY, pad=2)
 
     # Title = takeaway; subtitle = log-rank result, scope, and data source.
-    # p_value_text is used, never the stored 0.
     test = logrank[logrank["factor"] == factor].iloc[0]
-    # Shay's choice: show the Contract p-value as "< 0.001" to match the report
-    p_text = str(test["p_value_text"])
-    if factor == "Contract":
+    # Display text only: the report shows p-values as "< 0.001". We print that
+    # only if the stored p_value really is below 0.001 (a stored 0 means the
+    # value was too small to store, so it still counts). If a future rerun
+    # gives a larger p-value, fall back to the stored p_value_text so the chart
+    # never claims something the table does not support.
+    if test["p_value"] < 0.001:
         p_text = "< 0.001"
+    else:
+        stored_text = str(test["p_value_text"])
+        p_text = stored_text if stored_text.startswith("<") else "= " + stored_text
     subtitle = (
         f"Log-rank test, {int(test['n_groups'])} groups: "
-        f"chi-square = {test['test_statistic']:,.0f}, "
-        f"p {p_text if p_text.startswith('<') else '= ' + p_text}. "
+        f"chi-square = {test['test_statistic']:,.0f}, p {p_text}. "
         f"Bands are 95% confidence intervals.\n"
         f"All {int(test['n']):,} customers, IBM telco snapshot, "
         f"tenure 0 to 72 months."
     )
-    fig.suptitle(title, x=0.125, y=0.995, ha="left", fontsize=15,
-                 fontweight="bold", color=TEXT)
-    fig.text(0.125, 0.918, subtitle, ha="left", va="top", fontsize=10,
-             color=GRAY)
+    fig.text(0.02, 0.985, title, ha="left", va="top", fontsize=10,
+             fontweight="bold", color=TEXT, linespacing=1.15)
+    fig.text(0.02, 0.89, subtitle, ha="left", va="top", fontsize=7.5,
+             color=GRAY, linespacing=1.2)
     footer = ("Snapshot data: survival levels are likely overstated "
               "(size unknown); compare groups, not levels. Descriptive only.")
     if factor == "Contract":
         footer += "\nContract = current contract, not at signup."
-    fig.text(0.125, 0.005, footer, ha="left", va="bottom", fontsize=9,
-             color=GRAY)
-    fig.subplots_adjust(top=0.84, bottom=0.12, left=0.125, right=0.97)
+    fig.text(0.02, 0.012, footer, ha="left", va="bottom", fontsize=7.5,
+             color=GRAY, linespacing=1.2)
 
-    return save_and_show(fig, filename, folder=FIGURES)
+    # Saved directly instead of with save_and_show: that helper crops to the
+    # content ("tight"), which would change the 6.5 x 3.9 in shape the report
+    # needs. 300 dpi keeps small text sharp in Word.
+    out_path = FIGURES / f"{filename}.png"
+    fig.savefig(out_path, dpi=300)
+    plt.close(fig)
+    print(f"Saved: {out_path}")
+    return out_path
 
 
 def pct_at_60(summary, factor, stored):
@@ -207,7 +224,7 @@ def main():
                f"and {two:.0f}% (two year)"),
         filename="fig1_km_by_contract",
         key_label="Contract type",
-        tail_label_y=40,
+        tail_label_y=44,
     )
 
     # Figure 2: InternetService ("No" is stored for no internet service)
