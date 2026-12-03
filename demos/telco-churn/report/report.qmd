@@ -31,10 +31,10 @@ Time is tenure in months; the event is Churn = "Yes". Current customers (Churn =
 | DSL                    |     2,421 |  86.8% |  83.1% |  78.5% |  76.1% | Not reached          |
 | No internet service    |     1,526 |  93.5% |  92.6% |  91.8% |  90.5% | Not reached          |
 
-*Kaplan-Meier estimates. Median tenure: 95% confidence interval (uncertainty range) in brackets; "Not reached": fewer than half left by 72 months. Log-rank: contract p < 0.001; internet service p < 0.001.*
+*Each row includes all customers in that group. The data has no snapshot date. Median CI: 95% range of uncertainty. "Not reached": under half left by 72 months. Log-rank p < 0.001 for both factors.*
 
 ## Limitations
-- **Missing early leavers (left truncation).** Churn = "Yes" covers only last month's leavers, so survival levels are likely upper bounds. No snapshot date; thin data past 60 months.
+- **Missing early leavers (left truncation).** Churn = "Yes" covers only last month's leavers, so survival levels are likely upper bounds. Data are thin past 60 months.
 - **Current contract only.** Contract is today's, not at signup, so groups may be partly defined by having stayed. The gap changes over time, so log-rank is not one fixed effect.
 - **One factor at a time.** Contract and internet service overlap.
 

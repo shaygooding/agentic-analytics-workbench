@@ -1,5 +1,5 @@
 # Number trace for report.qmd
-Files are in `data/processed/results/` unless noted. All survival percents are the stored proportions (`surv_*` columns) x 100, shown to one decimal in every cell (for example 0.9957 = 99.6%, 0.7031 = 70.3%), rounded half up. One year at 48 months is stored as 0.9165 in `km_summary.csv` (0.91655 in `km_curves.csv`, timeline 48) and shown as 91.7%; an earlier draft showed 91.6% in error. Two year at 12 and 24 months is exactly 1.0, shown as 100.0%. Customers at risk are not in the report; they are in the charts.
+Files are in `data/processed/results/` unless noted. All survival percents are the stored proportions (`surv_*` columns) x 100, shown to one decimal in every cell (for example 0.9957 = 99.6%, 0.7031 = 70.3%), rounded half up. One year at 48 months is stored as 0.9165 in `km_summary.csv` (0.916547 in `km_curves.csv`, timeline 48) and shown as 91.7%; an earlier draft showed 91.6% in error. Two year at 12 and 24 months is exactly 1.0, shown as 100.0%. Customers at risk are not in the report; they are in the charts.
 
 | Number in report | Source file | Column or location |
 |---|---|---|

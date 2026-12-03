@@ -18,8 +18,13 @@ The report is a **presentation step, not an analysis step.**
 
 ## Report defaults (apply to every report)
 
-- **Page:** US Letter, 1-inch margins, body text 11 pt minimum. If it does
-  not fit, cut words, not facts. Never shrink text or margins.
+- **Page:** US Letter, 1-inch margins. Body 11 pt minimum; tables, captions
+  and table notes may be 10 pt, never smaller. If it does not fit, cut
+  words, not facts. Never shrink text or margins below these.
+- **Rounding:** round once, from full-precision values, at the last step.
+  Never round a value that has already been rounded. (In telco-churn,
+  0.916547 was stored as 0.9165, then rounded again for display; the tie
+  91.65 came out as 91.6% instead of 91.7%.)
 - **Title:** states the finding, not the topic ("Churn" alone is a topic).
 - **Structure (default order):**
   1. **Executive summary** — 3 to 5 sentences. Put the key numbers in the
@@ -72,7 +77,9 @@ The report is a **presentation step, not an analysis step.**
 ## Final-file checks (after rendering)
 
 Open the actual output file, not just the source:
-- [ ] Letter, 1-inch margins, body text 11 pt or larger
+- [ ] Letter, 1-inch margins, body text 11 pt or larger (tables, captions,
+      table notes 10 pt or larger)
+- [ ] Every displayed number rounded once, from full precision
 - [ ] Headings follow the structure above; title states the finding
 - [ ] Every figure appears, is numbered "Figure N", is readable at the size
       shown, and has a caption

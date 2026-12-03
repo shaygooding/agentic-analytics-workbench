@@ -310,3 +310,38 @@ Light check (reviewer, for Shay). Scope: Table 1 restyle and the rebuilt Finding
 | Body 11 pt, 1 in margins, table 10 pt | report_render_v4.pdf spans; reference.docx styles.xml | measured | ✅ Verified (S3 for 10 pt) |
 | Skill template identical to the demo copy | MD5 | computed | ✅ Verified |
 | Commit-4 message | scratchpad `commit4_msg.txt` vs `git status` | each line checked | ✅ Verified |
+
+## Note check (2026-12-02)
+
+Light check, reviewer. Scope: the shortened Table 1 note and Limitations bullet in `report/report.qmd`, page fit in `report_render_v5.pdf`, and the new 10 pt and round-once rules in `.claude/skills/report-standards/SKILL.md` and `team/wisdom.md`.
+
+**Verdict: Not ready to commit.** One ❌ in the team docs (the rounding example uses the wrong value). The report itself is fine.
+
+### Must fix
+- **❌ M1. The round-once example quotes the wrong full-precision value.** SKILL.md ("Report defaults", Rounding) and wisdom.md (last entry) say 0.91655 was rounded to 0.9165. But `km_curves.csv` (One year, timeline 48, `survival`) stores 0.9165468041589897, not 0.91655. And 0.91655 rounded half up to 4 places would give 0.9166, not 0.9165, so the example reads as wrong to a careful reader. The mechanism is also incomplete. Rounding twice made an exact tie (91.65), and float formatting then rounded the tie down (0.9165 x 100 = 91.64999... in binary, so it shows 91.6). Rounded half up, 0.9165 would still give 91.7%. The rule itself is right: rounding 0.916547 once gives 91.7% under any method. Suggested wording: "0.916547 was stored as 0.9165, then rounded again for display; the tie 91.65 came out as 91.6% instead of 91.7%." Owner: scribe (SKILL.md, wisdom.md).
+
+### Should fix
+- **S1. The same wrong value is in TRACE.md and in my own earlier trace table.** TRACE.md (intro paragraph) says "0.91655 in `km_curves.csv`". The previous REVIEW.md pass (R1 trace table, the 91.7% row) repeats it. That was my error. The displayed 91.7% is still correct. Change both to 0.916547. Owner: writer (TRACE.md). The reviewer's earlier row stays as the record; this note corrects it.
+- **S2. "Median CI" is an unexplained short form.** The old note spelled out "95% confidence interval (uncertainty range)". The new one says "Median CI: 95% range of uncertainty" and does not say the range is the numbers in parentheses. Suggest: "Brackets after a median: 95% confidence interval (range of uncertainty)." Owner: writer. Advisory.
+- **S3. "The data has no snapshot date" no longer says why it matters.** In Limitations it sat next to left truncation. In the note it stands alone. It is still true and still on page 1, so no fact was lost. Optional: "...no snapshot date, so the date window is unknown." Owner: writer. Advisory.
+
+### Checks
+- **Note accuracy.** "Each row includes all customers in that group" is true. Each row's `n` in `km_summary.csv` is the full group: 3,875 + 1,473 + 1,695 = 7,043 and 2,421 + 3,096 + 1,526 = 7,043. KM uses every customer, with current ones censored (Approach). The note now covers the denominator and the date window, which closes earlier item S2 in part. Censoring is in Approach, not the note.
+- **Nothing factual lost from page 1.** Diff: "Kaplan-Meier estimates" was removed from the note (Approach still says it). "contract p < 0.001; internet service p < 0.001" became "p < 0.001 for both factors" (same). "No snapshot date" moved from Limitations to the note (kept once). "Thin data past 60 months" is kept.
+- **Numbers vs TRACE.md.** No number changed in this diff. All table and summary numbers still match `km_summary.csv` and the TRACE.md rows. The TRACE row "No snapshot date in the file" (DATA_NOTES.md, Dates) still holds.
+- **Page fit.** `report_render_v5.pdf` has 2 pages. Page 1 runs from the title to the data credit line. Page 2 has the figures. The note is Calibri Italic **11 pt** (not 10 pt) and reads clearly. Table cells are 10 pt. Both meet the new rule.
+- **10 pt rule.** The wording in SKILL.md (Report defaults, Page, and Final-file checks) matches the requested text and closes earlier item S3.
+
+### R1 trace table (this pass)
+| Item | Source | How checked | Rating |
+|---|---|---|---|
+| Row denominators 7,043; 3,875; 1,473; 1,695; 3,096; 2,421; 1,526 | km_summary.csv `n` | read, summed per factor | ✅ Verified |
+| "Each row includes all customers in that group" | km_summary.csv `n`, `events`, `censored` | n = events + censored per row | ✅ Verified |
+| "The data has no snapshot date" | DATA_NOTES.md, Dates | read | ✅ Verified |
+| "Log-rank p < 0.001 for both factors" | logrank_tests.csv p 0.0 / 1.14e-113 | from earlier pass; no change | ✅ Verified |
+| "under half left by 72 months" | km_summary.csv `max_tenure` 72 | read | ✅ Verified |
+| Page 1 ends at data credit; 2 pages | report_render_v5.pdf | rendered page 1 to image; page count | ✅ Verified |
+| Note font size | report_render_v5.pdf spans | measured: 11.0 pt | ✅ Verified |
+| One year 48 mo full precision = 0.91655 (SKILL.md, wisdom.md, TRACE.md) | km_curves.csv: 0.9165468041589897 | read | ❌ Contradicted |
+| 91.6% came from float formatting of the tie 91.65 | Python: 0.9165*100 = 91.64999999999999, round(...,1) = 91.6 | re-run | ✅ Verified |
+| Rounding once from full precision gives 91.7% | round(91.65468..., 1) = 91.7 | re-run | ✅ Verified |

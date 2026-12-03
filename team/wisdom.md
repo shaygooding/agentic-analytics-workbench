@@ -26,3 +26,6 @@ at different times.
 
 **Pattern:** When a value changes, update it everywhere it appears (report, charts, trace, notes) in the same round.
 **Context:** Any late edit to a reported number or its display. In telco-churn (issue #6), the Contract p-value changed to "p < 0.001" in the report but the fig1 subtitle still said "p < 1e-300".
+
+**Pattern:** Round once, from full-precision values, at the last step. Never round a value that has already been rounded.
+**Context:** Any number shown in a report, table or chart. In telco-churn (issue #6), One year at 48 months showed 91.6% instead of 91.7% because 0.916547 was stored as 0.9165 in a results table, then rounded again for display; the tie 91.65 came out as 91.6% (0.9165 x 100 is 91.6499... in floating point).
