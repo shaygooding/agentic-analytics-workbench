@@ -1,4 +1,4 @@
-# Number trace for report.md
+# Number trace for report.qmd
 Files are in `data/processed/results/` unless noted. Percents are the stored proportions (columns `surv_*`) rounded to whole percents, except two year at 48 months (0.9957), shown as 99.6% so it does not round up to 100%.
 
 | Number in report | Source file | Column or location |

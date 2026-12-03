@@ -96,3 +96,123 @@ Quarto is not installed, so `report/report.md` is the deliverable (Shay's fallba
 | Reviewer "Ready to share"; rai no red findings; no commit until Shay approves | **Reviewer: Ready to share.** rai: not seen by me. No commit: `demos/` untracked at session start, and nothing committed by me. |
 
 No commit message exists yet, so the R2 commit-message check is not applicable. Run it when git drafts one.
+
+## Follow-up review (2026-12-02)
+
+reviewer, 2026-12-02, after commit 616ec02. Three checks Shay asked for before the second commit. Nothing fixed or committed by me.
+
+### Verdicts
+
+| Part | Scope | Verdict |
+|---|---|---|
+| A | data-profiler script and SKILL.md (full review, re-run) | **Pass with should-fix items.** No Contradicted item. Telco checks Verified. |
+| B | Rendered Word report (`report/report.docx`, via Word PDF export) | **Not ready.** Page 1 spills onto page 2, and two "page 2" references are wrong. Numbers all match. |
+| C | Commit messages (616ec02 and the commit-2 draft) | **Not ready as drafted.** Two wording fixes and three missing items. 616ec02 is accurate apart from "1-page report". |
+
+Overall: **Not ready** (Must fix B1, B2, C1).
+
+### Must fix
+
+- **B1. Page 1 does not fit on one page.** Where: rendered `report.docx` (4 pages: text p1-2, fig1 p3, fig2 p4). Page 1 ends after the Contract log-rank bullet. The Internet bullet, the "does not rule out" sentence, all 7 caveats and the data credit fall onto page 2: about 195 of 477 words, roughly 20 lines or 40% of a page. The word count is under the 500 target. The table eats the space: the narrow first and last columns wrap rows to 2-3 lines (16 table lines for 7 rows). What to cut (in order of payoff): (1) table: set column widths in the qmd so group names fit on one line, and move the two median CIs into the note under the table (saves about 8 lines); (2) put both log-rank results on one line with the "does not rule out" clause (about 3 lines); (3) drop the "99.6% is not rounded up" sentence, which TRACE.md already covers, and shorten "What we did" to two sentences (about 3 lines); (4) merge "Thin tail" with "The gap changes over time", and fold "Sample data" into the Data line (about 3 lines). If that is still short, a Quarto `reference-doc` with 0.75 in margins would finish the job. Or Shay can accept a 2-page text and the wording changes in C1. **Owner: writer** (Shay decides which).
+- **B2. "Charts: page 2" is wrong.** Where: report.qmd, Evidence (first line); README.md, What's here ("page 1 text and table, page 2 charts"). The charts are on pages 3 and 4. Suggested wording: "Charts: see Figures", with no page number. **Owner: writer** (report.qmd), **lead** (README).
+- **C1. The commit-2 draft overstates the page fit.** Where: scratchpad `commit2_msg.txt`, Report bullet ("page 1 trimmed to about 500 words"), and RUN_LOG.md, Follow-up (same words). Both imply a one-page page 1. Reword to match what ships after B1 (see the suggested message below). **Owner: git** (message), **lead** (RUN_LOG).
+
+### Should fix
+
+- **A1. The ID warning now fires on degenerate columns.** Removing `n_rows > 1` is fine for *withholding* values, which is the intended safe failure. But the shared `likely_id` flag also drives the warning text. Tested: a 1-row file flags every column as "likely an ID column" next to "only one value". A 0-row file flags every column too. A 100%-blank column and a column with one non-blank value also get "every value is unique, likely an ID". The all-blank case also fired before the change, so it is not new. Suggest: keep withholding with no minimum, and only add the ID *warning* when there are at least 2 non-blank values. **Owner: data-intake.**
+- **A2. Repeated IDs and short free text still print when a column has 15 or fewer distinct values.** Such columns count as "category", so every value is listed in full. Tested on a 4-row file: a `customer_id` column with a repeated ID printed all three real-format IDs, and a `note` column printed "call me at 555-0101". This matches the decision as written ("every non-blank value unique"), so it is not a build error. But it is weaker than the wisdom entry ("Never let a profiling ... tool print real ID or free-text values"). Real files with more than 15 distinct values are withheld (Verified on telco). **Owner: rai** to judge the risk, then **data-intake** (e.g. withhold category values when the column name looks like an ID, or values match an ID pattern) or **scribe** (soften the wisdom wording).
+- **A3. Integer ID columns still print min / median / mean / max.** For a whole-number key, min and max are real ID values. SKILL.md says identifier values are "never printed". **Owner: data-intake** (skip the stats line when `likely_id`), or say so in SKILL.md.
+- **A4. decisions.md 2026-12-02 entry is slightly off from the build.** (a) "Category values ... stay" is not true when every category value is unique. The build withholds them, which is correct per rule 1. (b) "free-text columns in a dictionary that may be shared" reads as conditional. The build always withholds free text. Suggest: "Category value lists stay, except where every value is unique" and drop "in a dictionary that may be shared". The Status line's telco test is Verified. **Owner: scribe** (Shay approves wording).
+- **A5. The committed data dictionary is stale.** `data_dictionary_WA_Fn-UseC_-Telco-Customer-Churn.md` (in 616ec02) was hand-edited. It still says `TotalCharges` "Missing: 0", 6,531 unique, and uses the old "withheld (identifier column; values not printed)" wording. A re-run with the new profiler differs on exactly those lines (TotalCharges 11 missing, 6,530 unique, new wording). Suggest regenerating it and adding it to commit 2, since commit 2 claims this fix. **Owner: data-intake.**
+- **B3. Trim lost one plain-English gloss.** "We used Kaplan-Meier survival analysis" no longer explains the term. The old text had "estimated the share still with the company at each month". CLAUDE.md section 7 asks for a gloss. Smaller losses that are fine: "so neither difference stands alone" (One factor), and "cannot confirm this claim" (left truncation; the new wording still says the claim comes from the issue description). **Owner: writer.**
+- **C2. Commit-2 draft is missing items.** It does not mention: TRACE.md now points at report.qmd; report.md is deleted (say "replace", not "convert"); the profiler summary table also uses blank-as-missing; the no-row-minimum choice; REVIEW.md (this section), if it goes in the commit. If A5 is done, add the data dictionary too. "chart-vision-qa re-run on fig1" is Unverified: QA_LOG.md says "Re-inspected fig1" and does not name the skill. Say "re-checked (QA_LOG.md)" unless viz confirms. **Owner: git.**
+
+### Nice to have
+
+- A6. A 0-row file prints "nan%" (existed before) and an in-memory or Excel column holding `None` can list `*(blank)*` twice in category counts. This does not happen with CSV (tested). **Owner: data-intake.**
+- B4. Charts: titles, legends and curves are readable at 6.5 in. The at-risk numbers and the footer caveat are small (about 6-7 pt) but legible in the PDF. Each figure sits alone on a page with about 45% blank space. Two will not fit on one Letter page at this size, so this is fine. **Owner: viz** (optional: larger footer text).
+- B5. ISSUE.md, Inputs and outputs: the edited Outputs sentence mixes the history into the file list ("...rendered after Shay installed Quarto, `README.md`, ..."). Split it into two sentences. **Owner: lead.**
+- C3. 616ec02 says "a 1-page report". At that point report.md was about 646 words and the first review said the length was "not met as written; Shay decides". Local refs show no remote branch with 616ec02. Amending is Shay's call. Otherwise leave it, since commit 2 describes the current state. **Owner: Shay / git.**
+
+### R1 trace table (this pass)
+
+| Item | Source | How checked | Rating |
+|---|---|---|---|
+| Telco profile: 0 matches for `[0-9]{4}-[A-Z]{5}` | re-run of profile_data.py on raw CSV (scratchpad `profile_telco.md`) | grep count = 0 | Verified |
+| `customerID`: "withheld (all values unique)" + ID warning | same | read output | Verified |
+| `TotalCharges` 11 missing (11 whitespace-only, 0 empty); summary 0.2% | same; matches DATA_NOTES "11 blank TotalCharges" | read output | Verified |
+| Edge: tiny CSV, numeric (int ID, float, int measure), NaN + blank + spaces | scratchpad `edge/` files | ran; outputs read | Verified (findings A1-A3, A6) |
+| Report page layout: 4 pages; p1 282 words, p2 195 words; charts p3-p4 | Word PDF export, rendered with PyMuPDF in scratchpad (`page1-4.png`) | viewed images + text extract | Verified |
+| Table values (all 7 rows x 4 checkpoints, at-risk, medians, CIs) | km_summary.csv | compared to report.qmd and PDF | Verified |
+| Contract chi-square 2,353, p < 0.001 (report, fig1 subtitle) | logrank_tests.csv (2352.87; `p_value_text` "< 1e-300"); 03_charts.py override; TRACE.md row | read file + viewed fig1 | Verified, report and chart agree |
+| Internet chi-square 520, p = 1.14e-113 (report, fig2) | logrank_tests.csv | read file + viewed fig2 | Verified |
+| No two-year churn before month 25 | km_curves.csv, first Two year row with events > 0 is timeline 25 | re-queried | Verified |
+| fig1 title 30/83/99%, fig2 52/76/90% | km_summary `surv_60m` | compared | Verified |
+| "Charts: page 2" / README "page 2 charts" | rendered PDF | charts on p3-p4 | **Contradicted** (B2) |
+| Commit-2 "page 1 trimmed to about 500 words" | PDF word counts (477 total, page 1 spills) | as above | **Contradicted as implied** (C1) |
+| Commit-2 "chart-vision-qa re-run on fig1" | QA_LOG.md, fig1 p-value section | read | Unverified |
+| 616ec02 "rai: all green" | team/rai/audit-trail.md, 2026-12-02 rows | read | Verified |
+| 616ec02 "removing customer IDs from the data dictionary" | `git grep` on 616ec02 | 0 matches | Verified |
+| Trailers and Refs/Closes | both messages | read | Verified (house trailer; Closes #6 / Refs #6) |
+| `git status` matches intended file list | git status | compared | Verified. Untracked report.qmd/docx need adding and report.md's deletion needs staging. REVIEW.md (this edit) is not on the list. |
+
+### Suggested commit-2 message (after B1 and B2 are fixed)
+
+```
+Issue 6 follow-up: Word report, profiler privacy fix, team lessons
+
+- Report: replace report.md with report.qmd, rendered to report.docx
+  with Quarto. Text trimmed so page 1 holds the answer, table, tests,
+  caveats and data credit; each chart on its own page. TRACE.md now
+  points at report.qmd.
+- fig1: show the Contract log-rank p-value as "p < 0.001" (display
+  only; the stored value is "< 1e-300"), matching the report. fig1
+  re-checked (figures/QA_LOG.md).
+- data-profiler skill: never print example values for columns where
+  every non-blank value is unique (no row minimum) or for free text;
+  they show "withheld (all values unique)" or "withheld (free text)".
+  Blank and whitespace-only text cells count as missing, with the split
+  reported, in the summary table and column details. Tested on the
+  telco file: no customer-ID-shaped values; TotalCharges 11 missing.
+- team/decisions.md: record the approved profiler decision.
+- team/wisdom.md: five lessons from the issue 6 retro.
+- README, ISSUE.md, RUN_LOG.md: updated for the Quarto render.
+- REVIEW.md: follow-up review.
+
+Refs #6
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+If Shay accepts a 2-page text instead of B1, replace the second line of the Report bullet with "Text trimmed to about 480 words (runs onto page 2); charts on pages 3-4." If A5 is done, add "- Regenerate the telco data dictionary with the fixed profiler."
+
+## Re-check (2026-12-02)
+
+reviewer, last round, scoped to the follow-up findings. Nothing fixed or committed by me.
+
+**Verdict: Ready to commit.** No Contradicted items remain. B1, B2, C1 are fixed; A1, A3, A4, A5, B3, B5, C2 are fixed.
+
+| Item | Source | How checked | Rating |
+|---|---|---|---|
+| A1: ID warning only with 2+ non-blank values | `git diff` of profile_data.py; scratchpad `edge/v3/` re-runs | 1-row, 0-row, all-blank and one-value columns: no ID warning; values still withheld | Verified |
+| A3: whole-number ID stats withheld | same (`num_id`, `order_id`, `k`) | read output | Verified |
+| A5: dictionary regenerated | fresh profiler run on raw CSV vs `data_dictionary_WA_Fn-UseC_-Telco-Customer-Churn.md` | `diff`: identical; grep `[0-9]{4}-[A-Z]{5}`: 0 matches; TotalCharges 11 missing, 6,530 unique | Verified |
+| B1: page 1 fits | scratchpad `report_render_v2.pdf` (3 pages), page images viewed | page 1 ends with the data credit (text bottom at 720 pt of 738 pt); figures on p2-p3 | Verified |
+| Margins and font | PDF text positions; `reference.docx` and `report.docx` XML | 54 pt (0.75 in) margins; body Aptos 10 pt; readable in page image | Verified |
+| Charts readable | page 2-3 images | titles, legends, at-risk rows legible; fig1 subtitle "p < 0.001" | Verified |
+| Table (7 rows x 4 checkpoints, at-risk, medians) | km_summary.csv | compared every cell | Verified |
+| Median CIs 32-38 and 60-67 (moved to note) | km_summary.csv `median_ci_lower/upper`; TRACE.md row | compared | Verified |
+| Merged log-rank line: 2,353, p < 0.001; 520, p = 1.14e-113 | logrank_tests.csv; TRACE.md rows | compared | Verified |
+| B2: no stray "page 2" references | grep report.qmd, README.md, ISSUE.md, RUN_LOG.md, TRACE.md | 0 page-number references to charts | Verified |
+| B3: KM gloss restored | report.qmd, What we did | "estimates the share still staying at each month" | Verified |
+| README: render command, reference.docx, page layout | README.md diff | read | Verified |
+| ISSUE.md Outputs split (B5); RUN_LOG Follow-up (C1) | diffs | read; RUN_LOG says "page 1 fit checked in Word", consistent with the PDF | Verified |
+| A4: decisions.md wording | team/decisions.md, 2026-12-02 entry | both suggested changes made | Verified |
+| Commit-2 message | scratchpad `commit2_msg_final.txt` | each bullet checked against diffs and `git status` | Verified |
+
+### Remaining items (none block)
+
+- **A2 (Shay decides):** columns with 15 or fewer distinct values still list every value, so a repeated ID or a short note can print (re-tested: `orders.csv` still prints three ID-shaped values and "call me at 555-0101"). Owner: rai to judge, then data-intake or scribe.
+- **Nice to have, new:** a whole-number ID column with any blank is read as decimal (`float64`), so it is not treated as an ID and its min/max print (tested: `edge/intnan.csv` prints 101 / 104). Owner: data-intake.
+- **Nice to have:** an all-blank column says "withheld (all values unique)" though it has no values; a 0-row file still prints "nan%" (A6). Owner: data-intake.
+- **Nice to have:** `report.docx` sets no page size, so Word uses the reader's default (Letter here); on A4 the page-1 fit was not checked. Owner: writer.
+- C3 (616ec02 says "1-page report") stays Shay's call.

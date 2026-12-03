@@ -1,0 +1,51 @@
+---
+title: "How long do telco customers stay?"
+format:
+  docx:
+    fig-width: 6.5
+    reference-doc: reference.docx
+---
+
+## The answer
+How long customers stay differs a lot by contract type and internet service. Month-to-month customers leave soonest; two-year customers stay longest. Fiber optic customers leave sooner than DSL customers; customers with no internet stay longest. These are links (associations) in a snapshot, not proof of cause.
+
+## What we did
+Among 7,043 customers, 1,869 churned (left). Time is tenure in months; the event is Churn = "Yes". Current customers (Churn = "No") are followed up to their tenure, then stop being counted (censoring). Kaplan-Meier survival analysis estimates the share still staying at each month.
+
+## Evidence
+Share still with the company (customers still followed). Charts: see Figures.
+
+| Group (number of customers) | 12 months | 24 months | 48 months | 60 months | Median tenure |
+|---|---|---|---|---|---|
+| All (7,043) | 84% (4,974) | 79% (3,927) | 71% (2,303) | 66% (1,483) | not reached |
+| Month-to-month (3,875) | 70% (1,967) | 59% (1,202) | 40% (357) | 30% (127) | 35 months |
+| One year (1,473) | 99% (1,371) | 98% (1,172) | 92% (662) | 83% (337) | not reached |
+| Two year (1,695) | 100% (1,636) | 100% (1,553) | 99.6% (1,284) | 99% (1,019) | not reached |
+| DSL (2,421) | 87% (1,712) | 83% (1,371) | 79% (813) | 76% (530) | not reached |
+| Fiber optic (3,096) | 78% (2,216) | 70% (1,760) | 58% (1,037) | 52% (665) | 65 months |
+| No internet (1,526) | 94% (1,046) | 93% (796) | 92% (453) | 90% (288) | not reached |
+
+Median 95% CIs: month-to-month 32–38 months, fiber optic 60–67. "Not reached": fewer than half left by month 72, the longest tenure. No two-year customer left before month 25, so the 100% values have no real confidence interval (the software prints 1.0 to 1.0).
+
+A log-rank test (do the curves differ?) finds the gaps unlikely to be chance: Contract, chi-square 2,353, p < 0.001; Internet service, chi-square 520, p = 1.14e-113.
+
+This does not rule out the problems below; grouping by current contract may create part of the contract gap.
+
+## Caveats
+- **Missing early leavers (left truncation).** Churn = "Yes" only covers customers who left in the last month, so earlier leavers are missing. This likely overstates how long customers stay. The bias size is unknown and may be large: treat survival levels as upper bounds and rely on how groups rank. The file has no snapshot date, so this comes from the issue description.
+- **Current contract only.** Contract is today's, not the one at signup, so groups may be partly defined by having already stayed.
+- **Thin tail and changing gap.** Past 60 months few customers remain, so 60 months is the last reliable checkpoint. The gap between groups changes over time, so the log-rank result is not one fixed effect size.
+- **One factor at a time.** Contract and internet service overlap.
+- **Use.** Descriptive only. Do not use it to decide who gets offers or service.
+
+*Data: an IBM sample (fictional) dataset, not a real company's customers. IBM Sample Datasets, via Kaggle (kaggle.com/datasets/blastchar/telco-customer-churn). Licence: not verified.*
+
+{{< pagebreak >}}
+
+## Figures
+
+![Share of customers still with the company, by contract type](../figures/fig1_km_by_contract.png){width=6.5in fig-alt="Survival curves by contract type: month-to-month falls fastest, two year stays highest."}
+
+![Share of customers still with the company, by internet service](../figures/fig2_km_by_internet.png){width=6.5in fig-alt="Survival curves by internet service: fiber optic falls fastest, no internet stays highest."}
+
+Number trace: see `TRACE.md` in this folder.

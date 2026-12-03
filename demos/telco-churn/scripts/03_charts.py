@@ -155,10 +155,14 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
     # Title = takeaway; subtitle = log-rank result, scope, and data source.
     # p_value_text is used, never the stored 0.
     test = logrank[logrank["factor"] == factor].iloc[0]
+    # Shay's choice: show the Contract p-value as "< 0.001" to match the report
+    p_text = str(test["p_value_text"])
+    if factor == "Contract":
+        p_text = "< 0.001"
     subtitle = (
         f"Log-rank test, {int(test['n_groups'])} groups: "
         f"chi-square = {test['test_statistic']:,.0f}, "
-        f"p {test['p_value_text'] if str(test['p_value_text']).startswith('<') else '= ' + str(test['p_value_text'])}. "
+        f"p {p_text if p_text.startswith('<') else '= ' + p_text}. "
         f"Bands are 95% confidence intervals.\n"
         f"All {int(test['n']):,} customers, IBM telco snapshot, "
         f"tenure 0 to 72 months."

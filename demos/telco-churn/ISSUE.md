@@ -9,7 +9,8 @@ Deliver 2–3 QA'd charts and a 1-page report in `demos/telco-churn/`.
 
 ## Inputs and outputs
 - Read-only input: `data/raw/WA_Fn-UseC_-Telco-Customer-Churn.csv` (IBM sample via Kaggle; gitignored).
-- Outputs: `DATA_NOTES.md`, `scripts/`, `data/processed/results/`, `figures/`, `report/report.qmd` rendered to `report/report.docx` (Quarto); **fallback used:** Quarto not installed, so `report/report.md` per Shay, `README.md`, `REVIEW.md`, `RUN_LOG.md`.
+- Outputs: `DATA_NOTES.md`, `scripts/`, `data/processed/results/`, `figures/`, `README.md`, `REVIEW.md`, `RUN_LOG.md`, and `report/report.qmd` rendered to `report/report.docx` with Quarto.
+- Note: Quarto was missing during the timed run, so the report was first delivered as `report/report.md`. After Shay installed Quarto, it was replaced by `report.qmd` and rendered.
 
 ## Agreed definitions
 - Time = `tenure` (months). Event = `Churn` = "Yes". Current customers (`Churn` = "No") are right-censored at their tenure.

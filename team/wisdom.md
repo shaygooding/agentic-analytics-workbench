@@ -11,3 +11,18 @@ Each entry: **Pattern:** what to do. **Context:** when it applies.
 **Context:** Any retention or repeat-purchase comparison where groups joined
 at different times.
 -->
+
+**Pattern:** Never let a profiling or dictionary tool print real ID or free-text values into a file that will be shared. Show counts, length ranges, and patterns instead.
+**Context:** Any data profile or data dictionary that may land in a repo or report. Found in the telco-churn demo (issue #6), where real customer IDs reached a committable file and rai flagged it 🔴. Fix it in the profiler skill, not per project.
+
+**Pattern:** At the start of every run, the lead checks the current branch and confirms local `main` matches `origin/main` before any work starts.
+**Context:** Any new run or session. The telco-churn demo (issue #6) started on the wrong branch (issue-003-gold-tables) with a stale local `main`.
+
+**Pattern:** Check that required tools and packages are installed (for example Quarto, lifelines) before a timed run, not in the middle of it.
+**Context:** Any run with a deadline or a report build. In telco-churn (issue #6), Quarto and lifelines were missing and found mid-run.
+
+**Pattern:** Set the writer's one-page limit at about 500 words, and check word count before calling a page done.
+**Context:** Any "one-page" report or summary. In telco-churn (issue #6), page 1 came out at 717 words against a one-page target.
+
+**Pattern:** When a value changes, update it everywhere it appears (report, charts, trace, notes) in the same round.
+**Context:** Any late edit to a reported number or its display. In telco-churn (issue #6), the Contract p-value changed to "p < 0.001" in the report but the fig1 subtitle still said "p < 1e-300".

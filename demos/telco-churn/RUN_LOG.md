@@ -26,4 +26,7 @@ GitHub issue: #6 (https://github.com/shaygooding/agentic-analytics-workbench/iss
 
 ## Usage
 - Before the run: not recorded, so the run's own usage can't be isolated.
-- After the run: _pending: Shay's reply had the `/usage` placeholder but no figure; add it here._
+- After the run: _pending: Shay's replies twice had a placeholder ("[your number]%") instead of a figure; add it here._
+
+## Follow-up (after the timed run, not counted above)
+- Second commit: replace report.md with report.qmd and render `report.docx` (page 1 fit checked in Word; see REVIEW.md follow-up), fig1 p-value matched to the report, data-profiler skill fix, team decision + wisdom.

@@ -30,13 +30,13 @@
 | `PaperlessBilling` | category | 0.0% | 2 |
 | `PaymentMethod` | category | 0.0% | 4 |
 | `MonthlyCharges` | number | 0.0% | 1,585 |
-| `TotalCharges` | text | 0.0% | 6,531 |
+| `TotalCharges` | text | 0.2% | 6,530 |
 | `Churn` | category | 0.0% | 2 |
 
 ## Warnings to review
 
 - `customerID`: every value is unique, likely an ID column (join key?)
-- `TotalCharges`: 11 values have extra spaces at the start/end
+- `TotalCharges`: 11 blank text cells counted as missing (11 whitespace-only, 0 empty)
 - `TotalCharges`: looks like numbers stored as text, convert before math
 
 ## Column details
@@ -45,7 +45,7 @@
 - Kind: **text** (stored as `object`)
 - Missing: 0 (0.0%)
 - Unique values: 7,043
-- Examples: withheld (identifier column; values not printed)
+- Examples: withheld (all values unique)
 - Length range: 10 to 10 characters
 
 ### `gender`
@@ -202,10 +202,10 @@
 
 ### `TotalCharges`
 - Kind: **text** (stored as `object`)
-- Missing: 0 (0.0%)
-- Unique values: 6,531
-- Examples: withheld (free text; values not printed)
-- Length range: 1 to 7 characters
+- Missing: 11 (0.2%) | includes 11 blank text cells (11 whitespace-only, 0 empty)
+- Unique values: 6,530
+- Examples: withheld (free text)
+- Length range: 2 to 7 characters
 
 ### `Churn`
 - Kind: **category** (stored as `object`)

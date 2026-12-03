@@ -22,11 +22,17 @@ python -m venv .venv
 PYTHONIOENCODING=utf-8 .venv/Scripts/python scripts/03_charts.py  # charts -> figures/ (encoding: shared helper prints a non-ASCII arrow)
 ```
 
+Render the report (Quarto 1.11.9; not on PATH, so use the full path), from this folder:
+
+```bash
+"C:\Program Files\Quarto\bin\quarto.exe" render report/report.qmd
+```
+
 Python 3.12.10. The chart script imports `shared/viz_utils.py` from the repo root,
 so run it inside a full clone of the repo.
 
 ## What's here
 `DATA_NOTES.md` (data checks), `RESULTS_NOTES.md` (statistics notes),
-`figures/` (+ `QA_LOG.md`), `report/report.md` (1-page report; Quarto was not
-installed, so no .docx) and `report/TRACE.md` (number sources), `REVIEW.md`,
-`RUN_LOG.md` (timing).
+`figures/` (+ `QA_LOG.md`), `report/report.qmd` (report source, styled by `report/reference.docx`: 0.75in margins, 10pt; renders to
+`report/report.docx`: page 1 text and table, then the Figures section) and `report/TRACE.md`
+(number sources), `REVIEW.md`, `RUN_LOG.md` (timing).

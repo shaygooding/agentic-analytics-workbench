@@ -17,3 +17,6 @@ It would repeat the 12/24/48/60-month values already marked on fig1 and fig2 (ch
 
 ## Footer wording update (reviewer item 4): PASS, both figures
 Footers now read "Snapshot data: survival levels are likely overstated (size unknown); compare groups, not levels. Descriptive only." Fig1 adds "Contract = current contract, not at signup." Re-ran the script and re-inspected both PNGs: footer text fully visible, no overlap with the x-axis label, nothing else changed.
+
+## fig1 p-value display (Shay's request): PASS
+Subtitle now shows "p < 0.001" for the Contract log-rank test, to match the report. The stored `p_value_text` is "< 1e-300" and the script overrides it for display only. fig2 unchanged. Re-inspected fig1: subtitle fully visible, nothing else changed.
