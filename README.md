@@ -1,7 +1,11 @@
 # Analysis Workbench
 
-A general-purpose, multi-agent analysis setup for Claude Code, inspired by
-Ryan Bouchard's Squad setup and grounded in MADS course standards.
+A general-purpose, multi-agent analysis setup for Claude Code. The overall
+design is inspired by Ryan Bouchard's Squad setup (InterviewCase_Public), and
+the modeling and evaluation standards are grounded in University of Michigan
+MADS coursework. This first version is a test built only with Claude Code
+subagents and Claude models; it does not use Squad. A future version of the
+workbench will be built on Squad.
 Detailed method-selection and failure-analysis guides based on that coursework
 are kept locally and not published, because the course materials aren't
 licensed for redistribution.
@@ -34,6 +38,7 @@ cost, and check usage after a test run.
 ## Skills
 | Skill | Use |
 |---|---|
+| issue-scoping | Turns a short request into a scoped GitHub issue before work starts. |
 | data-profiler | Profile any dataset into a data dictionary (script included) |
 | ml-evaluation | Required standards for any model, plus method-selection guide |
 | kaplan-meier-survival | Retention / time-to-event analysis with censoring |
