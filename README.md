@@ -1,6 +1,6 @@
 # Claude Analytics Agents
 
-Multi-agent AI system for end-to-end data science and analytics, built with Claude Code subagents. The design was inspired by Ryan Bouchard's Squad setup (InterviewCase_Public); this version uses only Claude Code subagents and Claude models, and a Squad version is planned. Analysis and model evaluation standards come from University of Michigan Master of Applied Data Science coursework.
+Multi-agent AI system for end-to-end data science and analytics, built with Claude Code subagents. The design was inspired by a multi-agent analytics example by Ryan Bouchard built on [Squad](https://github.com/github/squad). This version uses only Claude Code subagents and Claude models; a Squad version is planned. Analysis and model evaluation standards come from University of Michigan Master of Applied Data Science coursework.
 Detailed method-selection and failure-analysis guides based on that coursework
 are kept locally and not published, because the course materials aren't
 licensed for redistribution.
