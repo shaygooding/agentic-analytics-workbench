@@ -1,0 +1,19 @@
+# Chart QA log (viz, 2026-12-02)
+
+Method: chart-vision-qa. Each PNG was opened and inspected after saving. Charts are built by `scripts/03_charts.py` from `km_curves.csv`, `km_summary.csv` and `logrank_tests.csv` only (nothing refit).
+
+## fig1_km_by_contract.png: PASS (after 1 fix round)
+- Checked: title and subtitle fully visible; no overlaps; legend clear of data; text 9.5pt or larger; y-axis is "% of customers still with the company" from 0; n per group in legend; log-rank shown from `p_value_text` ("p < 1e-300"); at-risk row matches `km_curves.csv`; 95% bands visible; 12/24/48/60 checkpoints dotted; thin tail past 60 months shaded and labelled; blue/orange/gray differ in lightness, so not hue-only.
+- Fixed in round 1: the zero-width-interval note named the wrong group and its arrow crossed the curves. It now reads "Two year: no one left before month 25, so no confidence band is drawn up to month 24", placed in open space with no arrow. The thin-tail label overlapped the x-axis, so it was moved inside the shaded area. The legend title was re-aligned.
+- Remaining note: the "5 years" in the title is the 60-month value from `km_summary.csv` (30%, 83%, 99%), rounded to whole percents.
+
+## fig2_km_by_internet.png: PASS (after 1 fix round)
+- Checked: same checklist as fig1. Log-rank shown as "p = 1.14e-113" from `p_value_text`. The group stored as "No" is labelled `No internet service (stored as "No")`. No group has a 1.0 to 1.0 interval, so no band note is needed.
+- Fixed in round 1: thin-tail label moved off the x-axis, legend title aligned.
+- Remaining note: the title's 90% for no internet service is 90.5% in RESULTS_NOTES.md (value 0.9048 rounded). Tell writer to cite one rounding consistently.
+
+## fig3: not made
+It would repeat the 12/24/48/60-month values already marked on fig1 and fig2 (checkpoint lines and at-risk row). Exact values are better as a report table from `km_summary.csv`.
+
+## Footer wording update (reviewer item 4): PASS, both figures
+Footers now read "Snapshot data: survival levels are likely overstated (size unknown); compare groups, not levels. Descriptive only." Fig1 adds "Contract = current contract, not at signup." Re-ran the script and re-inspected both PNGs: footer text fully visible, no overlap with the x-axis label, nothing else changed.
