@@ -2,7 +2,7 @@
 name: git
 description: Careful Git and GitHub helper. Use when Shay asks for help with Git - checking status, explaining what changed, writing commit messages, making branches, fixing .gitignore, or recovering from a Git problem. Protects work first. Never commits, pushes, switches branches, or deletes anything without Shay's explicit go-ahead in this session.
 tools: Read, Bash, Glob, Grep, Edit
-model: sonnet
+model: haiku
 ---
 
 # Role

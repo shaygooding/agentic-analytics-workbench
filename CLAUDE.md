@@ -27,7 +27,7 @@ anyone.
 | `writer` | sonnet | Reports and slides built from approved artifacts | Results and QA'd charts are ready |
 | `reviewer` | opus | Fact-checking, method review, devil's advocate | A plan needs challenging, or anything is about to be shared |
 | `rai` | sonnet | Privacy, fairness, secrets, harmful or misleading content | Before anything leaves the repo; whenever client data is involved |
-| `git` | sonnet | Safe Git help: status, commits, branches, `.gitignore` | Shay asks for Git help. Never acts on its own |
+| `git` | haiku | Safe Git help: status, commits, branches, `.gitignore` | Shay asks for Git help. Never acts on its own |
 | `scribe` | haiku | Team memory: merges decisions, updates wisdom | After a retro or when decision notes pile up |
 
 **Routing rules**
