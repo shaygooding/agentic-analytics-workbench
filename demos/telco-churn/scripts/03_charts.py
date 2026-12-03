@@ -87,7 +87,7 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
 
     # Shade the thin tail (few customers observed) and mark checkpoints lightly
     ax.axvspan(THIN_TAIL_START, 72, color="#EDEDED", zorder=0)
-    ax.text(66, tail_label_y, "Thin tail:\nfew customers\nobserved",
+    ax.text(66, tail_label_y, "Sparse tail",
             ha="center", va="center", fontsize=7.5, color=GRAY)
     for month in CHECKPOINTS:
         ax.axvline(month, color="#D5D5D5", lw=0.6, ls=":", zorder=1)
@@ -131,14 +131,14 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
         if last_flat >= 12:
             ax.text(
                 14, 80,
-                f"{label}: no one left before month {last_flat + 1},\n"
-                f"so no confidence band is drawn up to month {last_flat}.",
+                f"{label}: no events through month {last_flat};\n"
+                f"CI not shown.",
                 fontsize=7.5, color=color, va="center")
 
     # Axes: y starts at 0 and is in percent
     ax.set_xlim(0, 72)
     ax.set_ylim(0, 101)
-    ax.set_ylabel("% of customers still with the company")
+    ax.set_ylabel("Survival (%)")
     ax.set_yticks(range(0, 101, 20))
     ax.yaxis.set_major_formatter(lambda value, _: f"{value:.0f}%")
     ax.tick_params(labelbottom=False)
@@ -153,10 +153,10 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
     ax_risk.set_ylim(-0.6, len(groups) - 0.4)
     ax_risk.set_yticks([])
     ax_risk.set_xticks(MONTHS_SHOWN)
-    ax_risk.set_xlabel("Months as a customer (tenure)")
+    ax_risk.set_xlabel("Tenure (months)")
     for side in ("top", "right", "left"):
         ax_risk.spines[side].set_visible(False)
-    ax_risk.set_title("Customers still being observed (number at risk)",
+    ax_risk.set_title("Number at risk",
                       loc="left", fontsize=7.5, color=GRAY, pad=2)
 
     # Title = takeaway; subtitle = log-rank result, scope, and data source.
@@ -172,20 +172,19 @@ def make_km_chart(factor, groups, colors, curves, summary, logrank,
         stored_text = str(test["p_value_text"])
         p_text = stored_text if stored_text.startswith("<") else "= " + stored_text
     subtitle = (
-        f"Log-rank test, {int(test['n_groups'])} groups: "
-        f"chi-square = {test['test_statistic']:,.0f}, p {p_text}. "
-        f"Bands are 95% confidence intervals.\n"
-        f"All {int(test['n']):,} customers, IBM telco snapshot, "
-        f"tenure 0 to 72 months."
+        f"Log-rank χ² = {test['test_statistic']:,.0f}, p {p_text}. "
+        f"Shaded: 95% CI.\n"
+        f"Kaplan-Meier, N = {int(test['n']):,}, IBM telco sample, "
+        f"tenure 0–72 months."
     )
     fig.text(0.02, 0.985, title, ha="left", va="top", fontsize=10,
              fontweight="bold", color=TEXT, linespacing=1.15)
     fig.text(0.02, 0.89, subtitle, ha="left", va="top", fontsize=7.5,
              color=GRAY, linespacing=1.2)
-    footer = ("Snapshot data: survival levels are likely overstated "
-              "(size unknown); compare groups, not levels. Descriptive only.")
+    footer = ("Left-truncated snapshot; survival levels likely overstated. "
+              "Descriptive only.")
     if factor == "Contract":
-        footer += "\nContract = current contract, not at signup."
+        footer += "\nContract = current contract."
     fig.text(0.02, 0.012, footer, ha="left", va="bottom", fontsize=7.5,
              color=GRAY, linespacing=1.2)
 
@@ -219,11 +218,11 @@ def main():
                 ("Two year", "Two year")],
         colors=[ORANGE, BLUE, GRAY],
         curves=curves, summary=summary, logrank=logrank,
-        title=(f"Month-to-month customers leave much sooner:\n"
-               f"{mtm:.0f}% remain after 5 years, vs {one:.0f}% (one year) "
+        title=(f"Month-to-month customers churn earliest:\n"
+               f"60-month survival {mtm:.0f}% vs {one:.0f}% (one year) "
                f"and {two:.0f}% (two year)"),
         filename="fig1_km_by_contract",
-        key_label="Contract type",
+        key_label="Contract",
         tail_label_y=44,
     )
 
@@ -235,11 +234,11 @@ def main():
         factor="InternetService",
         groups=[("Fiber optic", "Fiber optic"),
                 ("DSL", "DSL"),
-                ("No", 'No internet service (stored as "No")')],
+                ("No", "No internet service")],
         colors=[ORANGE, BLUE, GRAY],
         curves=curves, summary=summary, logrank=logrank,
-        title=(f"Fiber optic customers leave sooner than DSL:\n"
-               f"{fiber:.0f}% remain after 5 years, vs {dsl:.0f}% (DSL) "
+        title=(f"Fiber optic customers churn earlier than DSL:\n"
+               f"60-month survival {fiber:.0f}% vs {dsl:.0f}% (DSL) "
                f"and {none:.0f}% (no internet service)"),
         filename="fig2_km_by_internet",
         key_label="Internet service",

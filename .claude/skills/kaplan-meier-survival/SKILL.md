@@ -18,10 +18,15 @@ these customers wrong. Kaplan-Meier (KM) uses everyone correctly: each person
 counts while they're observed, and censored people simply stop counting after
 their last observed day.
 
-**Plain-English summary for reports:**
-> The curve estimates the share of customers who have *not yet* [had the
-> event] at each point in time, correctly accounting for customers we've only
-> watched for a short time. It describes what happened; it doesn't explain why.
+**Describing KM in a report** (follow the report's reader setting in
+`report-standards`; default technical):
+> *technical:* Kaplan-Meier estimates of survival to [event], with
+> right-censoring at last observation; 95% CIs from Greenwood's formula.
+> Descriptive; no adjustment for other factors.
+>
+> *client:* The curve shows the share of customers who have not yet [had the
+> event] at each point in time, including customers observed for only a short
+> time. It describes what happened, not why.
 
 ## Step 1: Define everything before fitting (write it in PLAN.md)
 
@@ -140,13 +145,15 @@ and the follow-up window in the subtitle. Then run `chart-vision-qa`.
 ## Reporting checklist
 
 - [ ] Event, time origin, unit, and follow-up window stated
-- [ ] Censoring explained in plain words
+- [ ] Censoring stated in the report's reader setting (technical by default)
 - [ ] Number at risk shown or available
 - [ ] Estimates reported with 95% intervals
 - [ ] Median reported with context (or "not reached")
 - [ ] Unequal follow-up between groups acknowledged
 - [ ] Wording is descriptive ("customers who first bought via email were more
       likely to buy again"), not causal ("email causes repeat purchases")
+- [ ] Factors ranked by effect size (e.g. survival difference at a fixed
+      time, or RMST difference), not by comparing log-rank χ²
 
 ## Report sentence template
 

@@ -185,6 +185,7 @@ Say "descriptive" if the data cannot support causal claims.>
 - Project folder: <copy `projects/_template/` and name it the way
   `CLAUDE.md` says> (all new files live here)
 - Deliverable: <e.g. `report/<name>.docx`>
+- Reader setting: technical (default) or client (see `report-standards`)
 - Figures: `figures/`
 - Cost log: `COST_LOG.md`
 - Reproduction: `README.md` with the one command that rebuilds everything

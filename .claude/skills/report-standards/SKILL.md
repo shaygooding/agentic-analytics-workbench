@@ -16,6 +16,24 @@ The report is a **presentation step, not an analysis step.**
   charts while writing. Problems go back to the owner.
 - In the README's method notes, list the exact files used.
 
+## Reader setting
+
+Every report has one reader setting. Use **technical** unless the issue says
+**client**.
+
+- **technical** (default): a data science graduate-level audience. Precise,
+  professional, concise. Use standard technical terms without glosses.
+- **client** (only when the issue says so): plain, professional business
+  writing for owners and managers. No bracketed glosses.
+
+In both settings:
+- Define a term only if the reader wouldn't know it, in a normal sentence,
+  once.
+- Lead with the result and its key numbers. Give test statistics after the
+  comparison, e.g. "(log-rank χ² = 2,353, p < 0.001)", or in the table note.
+- Rank factors by effect size, never by comparing test statistics.
+- No questions, asides or study-note phrasing in deliverables.
+
 ## Report defaults (apply to every report)
 
 - **Page:** US Letter, 1-inch margins. Body 11 pt minimum; tables, captions
@@ -25,11 +43,13 @@ The report is a **presentation step, not an analysis step.**
   Never round a value that has already been rounded. (In telco-churn,
   0.916547 was stored as 0.9165, then rounded again for display; the tie
   91.65 came out as 91.6% instead of 91.7%.)
-- **Title:** states the finding, not the topic ("Churn" alone is a topic).
+- **Title:** short, left-aligned, and states the finding, not the topic
+  ("Churn" alone is a topic).
 - **Structure (default order):**
   1. **Executive summary** — 3 to 5 sentences. Put the key numbers in the
      first 3 sentences, then the recommended actions.
-  2. **Approach** — what we did, in plain words.
+  2. **Approach** — data, definitions and method, written for the reader
+     setting.
   3. **Findings** — one subsection per finding. Open with a bold one-line
      takeaway, then the numbers (denominator, group, date window), then the
      chart.
@@ -80,6 +100,9 @@ Open the actual output file, not just the source:
 - [ ] Letter, 1-inch margins, body text 11 pt or larger (tables, captions,
       table notes 10 pt or larger)
 - [ ] Every displayed number rounded once, from full precision
+- [ ] Reader setting stated in the issue (default technical) and followed
+- [ ] Factors ranked by effect size; test statistics follow the comparison
+      or sit in the table note
 - [ ] Headings follow the structure above; title states the finding
 - [ ] Every figure appears, is numbered "Figure N", is readable at the size
       shown, and has a caption

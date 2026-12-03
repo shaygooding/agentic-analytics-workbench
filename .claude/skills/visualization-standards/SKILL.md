@@ -5,8 +5,25 @@ description: House style for every chart in this repo - library choice, chart ty
 
 # Visualization Standards
 
-Charts here are for busy, non-technical readers (store owners, managers,
-clients). The goal is clear communication of one insight per chart.
+Charts follow the report's reader setting. Use **technical** unless the
+issue says **client**.
+
+- **technical** (default): a data science graduate-level audience. Precise,
+  professional, concise text. Standard technical terms and labels without
+  glosses (e.g. "Number at risk", "95% CI").
+- **client** (only when the issue says so): plain, professional business
+  wording for owners and managers. No bracketed glosses.
+
+In both settings:
+- Define a term only if the reader wouldn't know it, in a normal sentence,
+  once, in the caption or the report text rather than on the chart.
+- Lead with the result: the title states the finding and its key number.
+  Test statistics go after the comparison in the subtitle or caption, e.g.
+  "Log-rank χ² = 2,353, p < 0.001".
+- Rank or order factors by effect size, never by comparing test statistics.
+- No questions, asides or study-note phrasing in titles, labels or notes.
+
+The goal is clear communication of one insight per chart.
 
 ## Library  <!-- EDIT ME if Shay prefers another default -->
 - Default: **matplotlib** (with seaborn where it saves effort).

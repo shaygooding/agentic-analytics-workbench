@@ -98,9 +98,8 @@ the **group/cohort**, the **date window**, and how missing data was treated
 
 ## 7. Writing style
 
-- Plain English, about an 8th-grade reading level.
-- Technical terms in parentheses with a plain explanation, e.g. "how long
-  customers keep buying (survival analysis)".
+- Reports and charts follow the reader setting in the `report-standards`
+  skill: technical by default, client only when the issue says so.
 - Lead with the answer, then evidence, then caveats.
 - "Associated with" is not "causes." Say which one the evidence supports.
 
