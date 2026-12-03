@@ -113,3 +113,17 @@ In both settings: define a term only if the reader wouldn't know it, in a normal
 **Why:** Shay's request, per the 2026-11-02 plan to revisit tiers after the first few projects.
 **Status:** Applied in `.claude/agents/git.md` and the team tables in `CLAUDE.md` and `README.md`.
 **By:** Shay
+
+### 2026-12-03 · Cost and review rules
+**Decision:** `CLAUDE.md` §10 sets the cost and review rules:
+- Issues about half a page; cite files and sections, never line numbers.
+- Batch questions to Shay in one message; record the answers in the issue as agreed definitions.
+- Full review (re-run scripts, trace every number) for new analysis, data, SQL or script changes; light review (read the diff, check wording and consistency) for documentation and wording changes.
+- At most two revision rounds per review, then stop and ask Shay.
+- Standards and wording changes go in a separate issue from analysis or report rewrites.
+- Main session runs on Sonnet for routine sessions; Opus only when Shay asks.
+- `COST_LOG.md` logs usage % before and after each session (from `/usage`).
+**Why:** Keep each piece of work within one usage window and match review effort to the kind of change.
+**Source:** issue #13.
+**Status:** Applied in `CLAUDE.md` §10 (and §2 step 6 points to the review levels), `README.md` (skills table) and `projects/_template/COST_LOG.md`.
+**By:** Shay

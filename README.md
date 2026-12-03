@@ -34,6 +34,7 @@ cost, and check usage after a test run.
 ## Skills
 | Skill | Use |
 |---|---|
+| issue-scoping | Turns a short request into a scoped GitHub issue before work starts. |
 | data-profiler | Profile any dataset into a data dictionary (script included) |
 | ml-evaluation | Required standards for any model, plus method-selection guide |
 | kaplan-meier-survival | Retention / time-to-event analysis with censoring |
