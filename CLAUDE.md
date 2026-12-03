@@ -53,7 +53,8 @@ anyone.
    `chart-vision-qa` on each.
 5. **Write.** `writer` assembles the report from saved, approved artifacts only.
 6. **Review.** `reviewer` (facts and methods) and `rai` (privacy and fairness)
-   check everything. Fix what they find.
+   check everything, at the review level in §10 (full or light). Fix what
+   they find.
 7. **Retro.** Run the `retro` skill. `scribe` records the lessons.
 
 **Done means:** analysis complete and saved; every delivered chart QA-passed;
@@ -117,10 +118,25 @@ Any model, supervised, unsupervised, or LLM-based, follows the
 `ml-evaluation` skill. A model result without its Evaluation section is not a
 result.
 
-## 10. Cost tracking
+## 10. Cost and review rules
 
-Each project keeps `COST_LOG.md`: one line per work session with date, what
-was done, agents used, and usage from `/cost` or the usage dashboard.
+- **Keep issues short:** about half a page. Cite files and sections, never
+  line numbers.
+- **Batch questions:** ask Shay everything in one message. Put the answers in
+  the issue as agreed definitions.
+- **Two review levels:** a full review (re-run scripts, trace every number)
+  for new analysis, data, SQL or script changes; a light review (read the
+  diff, check wording and consistency) for documentation and wording changes.
+- **Two revision rounds at most per review.** If work still fails after two
+  rounds, stop and ask Shay.
+- **Split large changes:** standards and wording changes go in a separate
+  issue from analysis or report rewrites, so each finishes within one usage
+  window.
+- **Main session model:** Sonnet for routine sessions; switch to Opus only
+  when Shay asks.
+- **Log usage:** each project keeps `COST_LOG.md`, one line per work session
+  with date, work done, agents used, and usage % before and after (from
+  `/usage`).
 
 ## 11. Skills, method packs, and domain packs
 
